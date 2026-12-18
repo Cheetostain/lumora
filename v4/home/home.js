@@ -278,7 +278,53 @@
      each group in one place. While a film plays on screen, What we automate's picture waits (CF.busy, and a cf:idle event when it
      stops; CF.yieldTo asks a film mostly off the screen to stop at its next stop). window.CF is what the clip and check tools
      read: each film's beats ({t, d, region, what, with}) and end. Only transform, opacity and stroke-dashoffset move. */
+  /* Batch 8 (motion-2026-11-27): Home's options, all off by default (Home is settled, Franco, Nov 25). ?sw= sets them so one build
+     shows every version; each is also a class or attribute a hand can set in the page (home.css, "Batch 8, home-night"):
+     N1 or N0 (data-n on figure.cf-night), ring-key (a class on each figure.cf), lamp-2 and lamp-on (classes on #night) */
+  function batch8() {
+    var sw = (new URLSearchParams(location.search).get('sw') || '').split(','), on = function (k) { return sw.indexOf(k) >= 0; };
+    var nf = document.querySelector('figure.cf-night'), band = document.getElementById('night');
+    if (nf && (on('N1') || on('N0'))) nf.setAttribute('data-n', on('N1') ? 'N1' : 'N0');
+    if (on('ring-key')) [].forEach.call(document.querySelectorAll('figure.cf[data-cfilm]'), function (f) { f.classList.add('ring-key'); });
+    if (band && (on('lamp-2') || on('lamp-on'))) band.classList.add('lamp-2');
+    if (band && on('lamp-on')) band.classList.add('lamp-on');
+    if (band && band.classList.contains('lamp-on')) lampOn(band);
+  }
+  // lamp-on: the lamp comes on once, as inline SVG (lamp-night-2.svg's groups). The img stays, lit, wherever this can't run: reduced
+  // motion, ?still, JS off, no fetch, or a reader already level with the lamp or past it (arriving from below: lit and still)
+  function lampOn(band) {
+    var img = band.querySelector('img.ink-lamp-2'), row = band.querySelector('.n4-row'), head = band.querySelector('h2');
+    if (!img || !row || !head || !window.fetch || !('IntersectionObserver' in window)) return;
+    if (new URLSearchParams(location.search).has('still') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    fetch(img.currentSrc || img.src).then(function (r) { return r.ok ? r.text() : ''; }).then(function (txt) {
+      if (row.getBoundingClientRect().top < innerHeight) return;
+      var box = document.createElement('div'); box.innerHTML = txt;
+      var svg = box.querySelector('svg'); if (!svg) return;
+      svg.setAttribute('class', img.className + ' l2-off'); svg.setAttribute('aria-hidden', 'true');
+      img.parentNode.replaceChild(svg, img);
+      var wait = 0, done = false;
+      function lit() { done = true; io.disconnect(); clearTimeout(wait); svg.classList.remove('l2-off'); }
+      function go() {
+        if (done) return;
+        var h = head.getBoundingClientRect();
+        if (h.bottom <= 0 || h.top >= innerHeight) return;
+        // no film playing in view: the lamp waits for the night film's pause, end or step away
+        if (window.CF && CF.busy && CF.busy()) { document.addEventListener('cf:idle', go, { once: true }); return; }
+        done = true; io.disconnect();
+        svg.classList.remove('l2-off'); svg.classList.add('l2-go');
+        setTimeout(function () { svg.classList.remove('l2-go'); }, 1100);   // the lit frame, the same as the img's
+      }
+      var io = new IntersectionObserver(function (es) {
+        var e = es[es.length - 1];
+        if (e.intersectionRatio >= .6) { clearTimeout(wait); wait = setTimeout(go, 500); }
+        else { clearTimeout(wait); if (e.boundingClientRect.bottom < 0) lit(); }   // scrolled past before it lit: lit, no show
+      }, { threshold: [0, .6, 1] });
+      io.observe(row);
+    }).catch(function () {});
+  }
+
   function films() {
+    batch8();
     var figs = [].slice.call(document.querySelectorAll('figure.cf[data-cfilm]'));
     var CF = window.CF = { films: {}, ready: false, busy: function () { return false; } };
     if (!figs.length) { CF.ready = true; return; }
@@ -307,14 +353,31 @@
     // a film that stops moving (paused, done, or off the screen) tells What we automate's picture, which waits while one plays on screen
     function idle() { document.dispatchEvent(new Event('cf:idle')); }
 
-    function Film(fig, build, stops, steps) {
+    function Film(fig, build, stops, steps, keys) {
       var F = { name: fig.getAttribute('data-cfilm'), fig: fig, mode: 'wait', tl: null, played: false, away: false, beats: [], end: 0, ratio: 0, pending: null, due: false, loopT: 0 };
       var btn = $('.cf-pause', fig), lab = btn && $('.pt', btn), fx = $('.cf-fx', fig), made = [], temp = [];
       // Nov 9 (the judges' graft 2, d1-mercury's ring): the Pause's ring fills with the step being played, so the visitor sees how
       // long this step runs and that the film moves on by itself. The walk's steps are its three lines; the night's, its four times
       var ring = $('.pz-rp', fig), segs = (steps.length > 1 ? steps : [0].concat(stops)).slice();
+      // Batch 8, switch ring-key: the ring is the film's key, one arc a step (the walk's three lines, the night's four times), 8
+      // degrees apart, flat ends. The step being played fills its arc, finished steps stay full, the end hold shows all of them full
+      var key = ring && keys && fig.classList.contains('ring-key') ? keyRing(ring.ownerSVGElement, keys.length) : null;
+      function keyRing(svg, n) {
+        var NS = 'http://www.w3.org/2000/svg', out = [], gap = 8, span = 360 / n - gap, pt = function (a) { a *= Math.PI / 180; return (22 + 21 * Math.cos(a)).toFixed(2) + ' ' + (22 + 21 * Math.sin(a)).toFixed(2); };
+        svg.classList.add('pz-key');
+        for (var j = 0; j < n; j++) {
+          var a0 = j * 360 / n + gap / 2, d = 'M' + pt(a0) + 'A21 21 0 ' + (span > 180 ? 1 : 0) + ' 1 ' + pt(a0 + span);
+          ['pz-kt', 'pz-kp'].forEach(function (c) { var p = document.createElementNS(NS, 'path'); p.setAttribute('class', c); p.setAttribute('d', d); p.setAttribute('pathLength', '1'); svg.appendChild(p); if (c === 'pz-kp') out.push(p); });
+        }
+        return out;
+      }
       function tick() {
         if (!ring || !tl) return;
+        if (key) {
+          var tk = tl.time(), ks = keys.concat(F.end || tk + 1);
+          key.forEach(function (p, j) { var q = Math.max(0, Math.min(1, (tk - ks[j]) / ((ks[j + 1] - ks[j]) || 1))); p.style.strokeDashoffset = String(+(1 - q).toFixed(4)); });
+          return;
+        }
         var t = tl.time(), s = segs.concat(F.end || t + 1), i = 0;
         while (i < s.length - 2 && t >= s[i + 1]) i++;
         var p = Math.max(0, Math.min(1, (t - s[i]) / ((s[i + 1] - s[i]) || 1)));
@@ -539,6 +602,24 @@
       var vp = $('.pol-vp', pol), roll = $('.pol-roll', pol), cur = $('.pol-cur', pol), np = $$('.pol-np', pol), rings = $$('.pol-ring path', pol);
       var rh = polFit(f), c = parseFloat(getComputedStyle(vp).getPropertyValue('--c')) || 2;
       var at = function (row) { return -(row - 2 - c) * rh; };   // the roll's y that puts a sheet row under the cursor
+      /* Batch 8 (motion-2026-11-27), off by default: data-n="N1" plays the 12:05 AM beat on the laptop (Outlook's Inbox, six
+         attachments to Clients) and rings the over-quote bill's amount at 2.9 s; data-n="N0" only steps the desk back for that beat */
+      var N = f.getAttribute('data-n'), N1 = N === 'N1', N0 = N === 'N0', inbox = $('.cf-inbox', f), fx = $('.cf-fx', f);
+      var chips = N1 ? $$('.ol-att', inbox) : [], fsel = $('.ol-fsel', inbox), cnt = $('.ol-n', inbox);   // the chips land on the count's place, so Clients stays readable
+      var amtRing = N1 ? overRing($('.b-over .amt', bills)) : null;
+      // the pen ring round $1,180.00: the policy sheet's ring (.pol-ring, its path and its red), its line 3 to 4.5px off the figure
+      function overRing(td) {
+        if (!td) return null;
+        var w = $('.cf-ringw', td);
+        if (!w) { w = document.createElement('span'); w.className = 'pol-w cf-ringw'; while (td.firstChild) w.appendChild(td.firstChild); td.appendChild(w); }
+        var s = $('svg', w);
+        if (!s) { s = rings[0].ownerSVGElement.cloneNode(true); s.setAttribute('class', 'pol-ring cf-ring'); w.appendChild(s); }
+        // an ellipse round a line of figures: wide and tall enough that the digits' corners stay 2 to 3px
+        // inside it, a touch left of centre so its right end clears the status column. The path spans 75.3 of its 83 units across and 46.1 of 55 down
+        var tw = w.offsetWidth, th = w.offsetHeight, pw = tw * 1.16 + 6, ph = th * 1.6, W = pw * 83 / 75.3, H = ph * 55 / 46.1;
+        s.style.cssText = 'left:' + ((tw - pw) / 2 - 2 - 4.2 * W / 83).toFixed(1) + 'px;top:' + ((th - ph) / 2 - 4.2 * H / 55).toFixed(1) + 'px;width:' + W.toFixed(1) + 'px;height:' + H.toFixed(1) + 'px';
+        return s;
+      }
       /* the first frame: 11:40 PM, QuickBooks' bills, the phone asleep with nothing on it */
       K.start(caps, { autoAlpha: 0, y: 4 }); K.start(caps[0], { autoAlpha: 1, y: 0 });
       K.beat(0, 0, 'caption', caps[0].textContent, true);   // on screen from the first frame (the caption rule reads it)
@@ -548,17 +629,54 @@
       K.start(nt, { autoAlpha: 0, y: -10 }); K.start(tm[1], { autoAlpha: 0 }); K.start(tm[0], { autoAlpha: 1 });
       K.start([ntH, li[1], li[2]], { autoAlpha: 0, display: 'none' });
       K.start(roll, { y: 0 }); K.start(cur, { autoAlpha: 0 }); K.start(np, { autoAlpha: 0 }); K.start(rings, { strokeDasharray: '1 2', strokeDashoffset: 1.01 });
+      if (inbox) K.start(inbox, { autoAlpha: 0 });
+      if (N1) {
+        K.start(chips, { autoAlpha: 1 }); K.start(fsel, { opacity: 0 }); K.start(cnt, { autoAlpha: 0 });
+        K.start(amtRing, { autoAlpha: 0 }); K.start($('path', amtRing), { strokeDasharray: '1 2', strokeDashoffset: 1.01 });
+      }
       /* 11:40 PM: three bills against their quotes, one over */
       K.to(1.0, okSt, { autoAlpha: 1, duration: .75 }, 'desk', 'two Matches quote ticks');
       K.to(2.4, okRows, { opacity: .4 }, 'desk', 'the other rows dim, Second Street IT turns red'); tl.to(K.track(red), { autoAlpha: 1, duration: .25, ease: OUT }, 2.4);
+      if (N1) {   // the first check gets its mark, as the two Not paid later do
+        tl.set(amtRing, { autoAlpha: 1 }, 2.9);
+        K.to(2.9, $('path', amtRing), { strokeDashoffset: 0, duration: .5, ease: MOVE }, 'desk', 'the pen rings $1,180.00');
+      }
       K.cap(5.0, caps[0], caps[1]);
       tl.to(nt, { autoAlpha: 1, y: 0, duration: .25, ease: OUT }, 6.5);
       K.fly(5.75, red, li[0], li[0].textContent, .9, 'phone', 'the red line lands on the morning list');
-      /* 12:05 AM: the filing, as one line on the phone */
+      /* 12:05 AM: the filing, as one line on the phone. N1: and on the laptop, Outlook's Inbox, the six attachments riding to
+         Clients as one group. N0: the desk steps back, so no window claims the beat. Either way the scene change is the caption's
+         own change, 0.2 s ahead of it (a beat "with" the caption, for check.py's one change at a time) */
+      if (N1) {
+        K.to(9.1, bills, { autoAlpha: 0, duration: .3 }, 'desk', 'crossfade to Outlook, Inbox', true); tl.to(K.track(inbox), { autoAlpha: 1, duration: .3, ease: OUT }, 9.1);
+      } else if (N0) K.to(9.1, desk, { opacity: .35, duration: .3 }, 'desk', 'the desk steps back for 12:05', true);
       K.cap(9.3, caps[1], caps[2]);
       K.swap(9.8, [kk[0], dd[0]], [kk[1], dd[1]], 'phone', 'clock 12:05 AM, Monday');
-      tl.set(li[1], { display: 'list-item' }, 10.4); K.to(10.4, li[1], { autoAlpha: 1 }, 'phone', '6 attachments filed joins the note');
+      if (N1) {
+        [].forEach.call(fx.querySelectorAll('.cf-att-fly'), function (x) { x.remove(); });   // a new arm (a resize) draws them again
+        var dst = cnt.getBoundingClientRect(), fr = fx.getBoundingClientRect();
+        chips.forEach(function (ch, i) {
+          var t = 10.4 + i * .1, a = ch.getBoundingClientRect();
+          var el = ch.cloneNode(true), sh = document.createElement('i');
+          el.className = 'ol-att cf-att-fly'; sh.className = 'cf-att-sh'; el.insertBefore(sh, el.firstChild); fx.appendChild(el);
+          var w = el.offsetWidth, h = el.offsetHeight, s0 = a.width / (w || 1);   // the laptop's screen may be drawn smaller than 1:1
+          var x0 = a.left - fr.left + a.width / 2 - w / 2, y0 = a.top - fr.top + a.height / 2 - h / 2;
+          var x1 = dst.left - fr.left + dst.width / 2 - w / 2, y1 = dst.top - fr.top + dst.height / 2 - h / 2;
+          K.start(el, { x: x0, y: y0, scale: s0, autoAlpha: 0 }); K.start(sh, { opacity: 0 });
+          tl.set(el, { autoAlpha: 1 }, t); tl.set(ch, { autoAlpha: 0 }, t);
+          tl.to(el, { y: y0 - 4, duration: .18, ease: OUT }, t); tl.to(sh, { opacity: 1, duration: .18, ease: OUT }, t);
+          tl.to(el, { x: x1, y: y1, scale: s0 * .6, duration: .32, ease: MOVE }, t + .18);
+          tl.to(el, { autoAlpha: 0, duration: .12, ease: 'none' }, t + .38);
+        });
+        K.beat(10.4, 1.0, 'desk', 'six attachments ride to Clients as one group');
+        K.to(10.9, fsel, { opacity: 1, duration: .25 }, 'desk', 'Clients takes the selected fill as the first lands', true);
+        tl.set(cnt, { autoAlpha: 1 }, 11.4); K.beat(11.4, 0, 'desk', '6 set beside Clients as the last lands', true);
+      }
+      var tli = N1 ? 11.6 : 10.4;
+      tl.set(li[1], { display: 'list-item' }, tli); K.to(tli, li[1], { autoAlpha: 1 }, 'phone', '6 attachments filed joins the note');
       /* 5:40 AM: September's policies against the carrier's statement */
+      if (N1) tl.to(inbox, { autoAlpha: 0, duration: .3, ease: OUT }, 13.0);
+      if (N0) tl.to(desk, { opacity: 1, duration: .3, ease: OUT }, 13.0);
       K.to(13.0, bills, { autoAlpha: 0, duration: .3 }, 'desk', 'crossfade to Policies 2026.xlsx'); tl.to(K.track(pol), { autoAlpha: 1, y: 0, duration: .3, ease: OUT }, 13.0);
       K.cap(13.8, caps[2], caps[3]);
       K.swap(14.3, kk[1], kk[2], 'phone', 'clock 5:40');
@@ -765,8 +883,9 @@
       // the walk's stops: each step's start, and 27.0 s, just before the check, so a reader who scrolled away in step 3 comes back
       // to the ticks being drawn, not to a finished film (the review round, Nov 5)
       // p4 pull-out (Nov 7): a phone plays the same beats on its own layout (walkPhone, nightPhone)
-      if (n === 'walk') list.push(Film(fig, function (tl, K) { return K.phone ? walkPhone(tl, K) : walk(tl, K); }, [8.6, 19.4, 27.0], [0, 8.6, 19.4]));
-      if (n === 'night') list.push(Film(fig, function (tl, K) { return K.phone ? nightPhone(tl, K) : night(tl, K); }, [5.0, 9.3, 13.0, 20.5], [0]));
+      // the last list: the ring-key's steps (Batch 8): the walk's three lines, the night's four times (11:40, 12:05, 5:40, 6:30)
+      if (n === 'walk') list.push(Film(fig, function (tl, K) { return K.phone ? walkPhone(tl, K) : walk(tl, K); }, [8.6, 19.4, 27.0], [0, 8.6, 19.4], [0, 8.6, 19.4]));
+      if (n === 'night') list.push(Film(fig, function (tl, K) { return K.phone ? nightPhone(tl, K) : night(tl, K); }, [5.0, 9.3, 13.0, 20.5], [0], [0, 9.3, 13.0, 20.5]));
     });
     // a film that plays where the reader can see any of it; What we automate's picture waits for it (orderPic)
     CF.busy = function () {
@@ -824,12 +943,20 @@
     var parts = [].slice.call(s.querySelectorAll('.sh-rows > li, .sh-total, .sh-time')).filter(function (e) { return e.getBoundingClientRect().top > low - 8; });
     if (!parts.length) return;
     parts.forEach(function (e) { e.classList.add('fill-wait'); });
+    var was = !!s.closest('[data-pen~="was"],[data-pen~="was-sheet"]');
     var io = new IntersectionObserver(function (es) {
-      var k = 0;   // the parts that come into view together write in one after another, from their own start
+      var k = 0, tot = false;   // the parts that come into view together write in one after another, from their own start
       es.forEach(function (en) {
         if (!en.isIntersecting) return;
         var e = en.target; io.unobserve(e);
-        if (e.tagName === 'LI') e.style.setProperty('--i', String(k)); else e.style.animationDelay = (k * 420 + 200) + 'ms';
+        // Nov 28 motion run, batch 4: on the sheet's new clock (system.css) a late part keeps its turn and drops the 700 ms lead;
+        // the total takes its turn as row k (--sh-n) and the time line stays 120 ms behind it. data-pen "was-sheet": as before
+        if (was) { if (e.tagName === 'LI') e.style.setProperty('--i', String(k)); else e.style.animationDelay = (k * 420 + 200) + 'ms'; }
+        else {
+          e.style.setProperty('--sh-lead', '150ms');
+          if (e.tagName === 'LI') e.style.setProperty('--i', String(k));
+          else { if (tot && e.classList.contains('sh-time')) k--; e.style.setProperty('--sh-n', String(k)); tot = tot || e.classList.contains('sh-total'); }
+        }
         k++; e.classList.remove('fill-wait');
       });
     }, { rootMargin: '0px 0px -' + (barH + 8) + 'px 0px' });

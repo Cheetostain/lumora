@@ -244,18 +244,97 @@ html:not(.js) .wa-filter{display:none}
     repeating-linear-gradient(transparent 0 var(--xl-row),#dcdcdc 0 calc(var(--xl-row) + 1px))}}
 .wa-pic .xl tr.wa-flag td:not(:first-child){position:relative;isolation:isolate}
 .wa-pic .xl tr.wa-flag td:not(:first-child)::before{content:"";position:absolute;inset:0;z-index:-1;background:#fbefd2}
-/* show our work (list.js): the four lines land in the sheet one after another, then "Not yet" takes its tint. Opacity and an 8px rise */
-.wa-wait .xl tr:nth-child(n+3) td:not(:first-child){opacity:0}
-.wa-wait .xl tr.wa-flag td:not(:first-child)::before{opacity:0}
-@media (prefers-reduced-motion:no-preference){
-  .wa-land .xl tr:nth-child(n+3) td:not(:first-child){animation:waLand var(--t-enter) var(--ease-out) both}
-  .wa-land .xl tr:nth-child(4) td:not(:first-child){animation-delay:200ms}
-  .wa-land .xl tr:nth-child(5) td:not(:first-child){animation-delay:400ms}
-  .wa-land .xl tr:nth-child(6) td:not(:first-child){animation-delay:600ms}
-  .wa-land .xl tr.wa-flag td:not(:first-child)::before{animation:waTint var(--t-enter) var(--ease-out) 1000ms both}
+/* The yellow stroke (.hl): one class for every highlighter mark on this page. The <mark> keeps its words at all times; its yellow is
+   a layer behind them, flat #fde98a with square ends, the same box the mark's own background filled. Held back and laid by two state
+   classes, on the mark or on anything that holds marks: .hl-wait (no yellow yet) and .hl-go (the yellow grows left to right, scaleX
+   0 to 1 from the left edge, 220 ms, ease out, each mark at its own --hl-at). Without them, and under reduced motion, ?still, print or
+   no JS, the yellow is simply there: the mark's own background, as it was. The layer exists only while a state class is on */
+@media screen and (prefers-reduced-motion:no-preference){
+  html.js:not(.still) :is(.hl-wait,.hl-go) .hl,html.js:not(.still) .hl:is(.hl-wait,.hl-go){position:relative;isolation:isolate;background:none}
+  html.js:not(.still) :is(.hl-wait,.hl-go) .hl::before,html.js:not(.still) .hl:is(.hl-wait,.hl-go)::before{content:"";position:absolute;inset:0;z-index:-1;background:#fde98a;transform-origin:0 50%}
+  html.js:not(.still) .hl-wait .hl::before,html.js:not(.still) .hl.hl-wait::before{transform:scaleX(0)}
+  html.js:not(.still) .hl-go .hl::before,html.js:not(.still) .hl.hl-go::before{animation:hlGo var(--t-small) var(--ease-out) var(--hl-at,0ms) both}
 }
-@keyframes waLand{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes hlGo{from{transform:scaleX(0)}to{transform:none}}
+/* show our work (list.js says when, this is the clock): each line of the bill hands its row over. A line's yellow is laid on its PO
+   number, its row lands in the sheet 200 ms behind as one group (up 6px and in, 240 ms), a line every 600 ms; then the check at 2.5 s:
+   the row nobody billed takes its amber and the formula bar says why, set in one frame. Until its line is marked a row's cells are
+   empty and keep their room, so nothing shifts. "Not yet" lands as plain words: its pill's own fill is the row's amber, so it stays
+   off until the picture is finished. Two more paces for a reader who can't see the bill's lines and the sheet's rows together (a
+   phone, mostly): .wa-ink, the four strokes alone, 150 ms apart, and .wa-rows, the rows alone, 400 ms apart, the check last.
+   Transform and opacity only */
+@media screen and (prefers-reduced-motion:no-preference){
+  .wa-wait .xl .wt{background:none}
+  .wa-docs{--wa-beat:600ms;--wa-lag:200ms;--wa-chk:2500ms}
+  .wa-docs.wa-ink{--wa-beat:150ms}
+  .wa-docs.wa-rows{--wa-beat:400ms;--wa-lag:0ms;--wa-chk:1700ms}
+  .wa-page tr:nth-child(3),.wa-pic .xl tr:nth-child(4){--i:1}
+  .wa-page tr:nth-child(4),.wa-pic .xl tr:nth-child(5){--i:2}
+  .wa-page tr:nth-child(5),.wa-pic .xl tr:nth-child(6){--i:3}
+  .wa-page .hl{--hl-at:calc(var(--i,0)*var(--wa-beat))}
+  .wa-wait .xl tr:nth-child(n+3) td:not(:first-child),.wa-wait .xl tr.wa-flag td:not(:first-child)::before,.wa-wait .xl-fx span:last-child{opacity:0}
+  .wa-land .xl tr:nth-child(n+3) td:not(:first-child){animation:waLand 240ms var(--ease-out) calc(var(--i,0)*var(--wa-beat) + var(--wa-lag)) both}
+  .wa-land .xl tr.wa-flag td:not(:first-child)::before{animation:waTint var(--t-small) var(--ease-out) var(--wa-chk) both}
+  .wa-land .xl-fx span:last-child{animation:waTint 0s var(--wa-chk) both}
+}
+@keyframes waLand{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes waTint{from{opacity:0}to{opacity:1}}
+/* one order, followed through the job (list.js says when, this is each picture's clock). Ana Ruiz's order MC-4471 is in five pictures
+   and in each the yellow is laid on its number with the bill's stroke (.hl, above), then that tool does its one thing, a different verb
+   each time: the reply is drafted, the estimate filled, the job booked, the deposit matched, the owner told. The wrong-detail picture
+   plays the same way: one check passes, one is caught. .wj-wait on the figure is its first frame and .wj-go its beat, once, never a
+   loop; with neither, the picture is the finished frame. Everything that arrives keeps its room from the first frame, so nothing
+   shifts. Transform, opacity and stroke-dashoffset only; the pen's ring and the ticks run on system.css pen-go */
+.wj-fld .wj-in{display:inline-block}
+.wcp-kv .wj-ok{margin:0 6px 0 -21px}   /* the tick stands before the name, in room of its own: the name keeps its place over the two values under it */
+@media screen and (prefers-reduced-motion:no-preference){
+  .wj-wk .hl{--hl-at:450ms}                                                /* booked, then marked */
+  .wj-nt .hl{--hl-at:600ms}                                                /* told, then marked */
+  .wj-wait :is(.wj-re>p,.wj-in,.wj-t+.wj-kv,.wj-done,.wj-set>span,.wj-nt,.wcp-held,.wj-ok path,.pen-go),.wj-wait .pc::after{opacity:0}
+  .wj-wait :is(.wj-ok path,.pen-go){stroke-dasharray:1.05 3}
+  .wj-wait :is(.wj-fld,.wj-set){position:relative}
+  /* drafted: the reply writes on behind its covers (list.js write()), then Send and the draft's status come in together. Send is never pressed */
+  .wj-go .wj-re>p:first-child{position:relative;opacity:1}
+  .wj-cov{position:absolute;background:#fff;transform-origin:100% 50%}
+  .wj-go .wj-send{animation:waTint var(--t-small) var(--ease-out) 1350ms both}
+  /* filled: the field takes the tool's hand (an ink edge, in and out by opacity), the amount lands in it, the two status lines follow.
+     booked: the job lands in its day as one group, a step slower */
+  .wj-go .wj-in{animation:waLand var(--t-small) var(--ease-out) both}
+  .wj-go .wj-fld .wj-in{animation-delay:450ms}
+  .wj-go .wj-wk .wj-in{animation-duration:var(--t-enter)}
+  .wj-go .wj-fld::after{content:"";position:absolute;inset:0;border-radius:2.5px;box-shadow:0 0 0 1.5px var(--ink);animation:wjEdge 600ms linear 450ms both}
+  .wj-go .wj-t+.wj-kv{animation:waTint var(--t-small) var(--ease-out) 1050ms both}
+  .wj-go .wj-done{animation:waTint var(--t-small) var(--ease-out) var(--wj-done,1650ms) both}
+  .wj-go .wj-done i{animation:wjDisc var(--t-small) var(--ease-out) var(--wj-done,1650ms) both}
+  /* matched: three ticks in one place, then the balance is set in one frame (the old figure is the cell's ::before), then Paid */
+  .wj-qb[data-paper]{--wj-done:1800ms}
+  .wj-band p .wj-ok{--wj-at:450ms}
+  .wj-band p+p .wj-ok{--wj-at:610ms}
+  .wj-kv .wj-ok{--wj-at:770ms}
+  .wj-go .wj-ok path{animation:pen-go 180ms cubic-bezier(.3,0,.5,1) var(--wj-at,0ms) both}
+  .wj-wait .wj-set::before{content:attr(data-was);position:absolute;right:0;top:0}
+  .wj-go .wj-set::before{animation:waTint 0s 1300ms reverse both}
+  .wj-go .wj-set>span{animation:waTint 0s 1300ms both}
+  /* told: the morning list arrives on the lock screen. The clock does not tick */
+  .wj-go .wj-nt{animation:wjRise 200ms var(--ease-out) both}
+  /* one wrong detail: the name's tick (above, at 0 s), the pen's ring at 0.6 s, one stroke from its own start (system.js penStroke;
+     list.js hands it --pen-d), then the line that says what was done */
+  .wj-go .pen-go{animation:pen-go var(--pen-d,600ms) var(--pen-ease,cubic-bezier(.4,.15,.6,.9)) 600ms both}
+  .wj-go .pc::after{animation:waTint 120ms linear 1080ms both}
+  .wj-go .wcp-held{animation:waTint var(--t-small) var(--ease-out) 1500ms both}
+  /* the bill's extra version (list.js adds .wa-tl to a picked tool's panel only where the picture, or anything round it, carries
+     data-tab-land; off by default): the panel is there at once, its lines land as one group and the flagged one takes its amber
+     300 ms later. While they land the amber is a layer, so only its opacity moves */
+  .wa-tl :is(.xl tr:nth-child(n+3) td:not(:first-child),.dt tr:nth-child(n+2) td,.wa-app-l li,.wa-form dl div){animation:waLand 240ms var(--ease-out) both}
+  .wa-tl .xl .wt{background:none}
+  .wa-tl .xl-fx span:last-child{animation:waTint 0s 300ms both}
+  .wa-tl :is(.dt tr.wa-flag td,li.wa-flag,div.wa-flag){position:relative;isolation:isolate;background:none}
+  .wa-tl :is(.dt tr.wa-flag td,li.wa-flag,div.wa-flag)::before{content:"";position:absolute;inset:0;z-index:-1;background:#fdf3dc}
+  .wa-tl :is(tr.wa-flag td,li.wa-flag,div.wa-flag)::before{animation:waTint var(--t-small) var(--ease-out) 300ms both}
+}
+@keyframes wjEdge{0%,100%{opacity:0}25%,75%{opacity:1}}
+@keyframes wjDisc{from{transform:scale(.6)}to{transform:none}}
+@keyframes wjRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .wa-pic .dt tr.wa-flag td{background:#fdf3dc}
 .wa-pic .dt td small{display:block;font-size:12px;color:#6e6e73;margin-top:1px}
 .wa-app-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;padding-bottom:8px;border-bottom:1px solid #e5e5ea;font-size:13px;color:#55555a}
@@ -346,7 +425,8 @@ html:not(.js) .wa-filter{display:none}
 .wa-tools-g li{display:inline}
 .wa-tools-g li:not(:last-child)::after{content:", "}
 .wa-tools-ask{margin-top:6px;font-size:17px;line-height:1.4;font-weight:600}
-.wa-tools-ask a{display:inline-block;padding-block:11px}   /* the trades' open door, 44px to tap, as Industry pages' "Don't see yours? Call us" */
+.wa-tools-ask a{display:inline-block;padding-block:11px}
+.wa-tools-ask a:focus-visible{margin-block:11px!important}   /* batch 9: its tap padding takes room (no negative margin), so while focus draws the ring on its words (system.css, a.u) the same 11px stand as margin and nothing moves */   /* the trades' open door, 44px to tap, as Industry pages' "Don't see yours? Call us" */
 @media (max-width:699px){.wa-tools-g>div{padding-block:7px}}   /* the list's own phone rhythm (.wa-items li), so the page grows by the list and no more */
 @media (min-width:900px){
   .wa-tools-top{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);column-gap:48px;align-items:baseline}

@@ -1172,7 +1172,7 @@ html.still .sa-ctl,.sa.still .sa-ctl{display:none}   /* Nov 6: the row held the 
 /* the hero sheet on a phone (Nov 5; home.js heroFill): a part of the sheet that starts under the call bar waits, empty, and writes
    in when it scrolls into view, so nothing writes itself unseen */
 html.js .hm4-hero .sheet[data-fill] .fill-wait{opacity:0}
-html.js .hm4-hero .sheet[data-fill] .fill-wait,html.js .hm4-hero .sheet[data-fill] .fill-wait *{animation:none!important}
+html.js .hm4-hero .sheet[data-fill] .fill-wait,html.js .hm4-hero .sheet[data-fill] .fill-wait *,html.js .hm4-hero .sheet[data-fill] .fill-wait::before{animation:none!important}   /* ::before: the total's rule (Nov 28 motion run, batch 4) */
 /* the films on a phone (check.py shadow_problems, the house rule since Franco's iPhone, 2026-10-17: no shadow on words or a button):
    the sheets, the policy and the app windows take the house phone shadow, which ends before the next words, and the sleeping phone
    keeps none inside its crop (a crop cuts a shadow into a box) */
@@ -1503,12 +1503,29 @@ html.js .hm4-hero .sheet[data-fill] .fill-wait,html.js .hm4-hero .sheet[data-fil
 /* ---------- 2. p4 on the phone, the judges' three grafts ---------- */
 /* (a) the film's height is the board's: home.js walkPhone hangs each window under its line where it fits on the board, and over the
    lines already done when it doesn't, so no step leaves empty paper under the board (it was about 100px, 200px at 320) */
-/* (b) the Pause's progress ring (d1-mercury's): the button's own border is the track, the ring fills with the step being played */
-.pz-ring{position:absolute;inset:-1.5px;width:44px;height:44px;transform:rotate(-90deg);overflow:visible;pointer-events:none}
-.pz-ring circle{fill:none;stroke-width:2}
-.pz-rt{stroke:none}
-.pz-rp{stroke:currentColor;stroke-dasharray:1 1;stroke-dashoffset:1;stroke-linecap:round}
+/* (b) the Pause's progress ring (d1-mercury's): the ring fills with the step being played. Its track was the button's own border
+   until Batch 8 (motion-2026-11-27); see the note under it */
+/* Batch 8 (motion-2026-11-27), the centring fix: the ring was asked to be 44px wide, but img,svg{max-width:100%} (system.css) held
+   it to the button's inner 41px, so the arc was a pixel small and 1.5px left of the button's grey border and a grey crescent
+   showed on its right. One SVG now draws both rings on one centre: the track (the icon's colour at 45%, 1.5px) and the arc over it
+   (2px, round ends), radius 21 in a 44 box, the SVG the size of the button's border box. The films' button has no CSS border.
+   The arc starts at 12 o'clock and no dot shows before it (dash 1 2, offset 1.01: the round end waits off the path).
+   The rules before it: "home ORIGINAL-2026-11-24-cold.css" */
+.cf-pause{border:0}
+.pz-ring{position:absolute;inset:0;width:44px;max-width:none;height:44px;transform:rotate(-90deg);overflow:visible;pointer-events:none}
+.pz-ring circle,.pz-ring path{fill:none}
+.pz-rt{stroke:currentColor;stroke-opacity:.45;stroke-width:1.5}
+.pz-rp{stroke:currentColor;stroke-width:2;stroke-dasharray:1 2;stroke-dashoffset:1.01;stroke-linecap:round}
 .cf.still .pz-ring,.cf.done .pz-rp{display:none}
+/* on the night a hover, focus or press took the border to full bone (system.css); the drawn track takes that step now */
+[data-ground=night] .cf-pause:is(:focus-visible,:active) :is(.pz-rt,.pz-kt){stroke-opacity:1}
+@media (hover:hover) and (pointer:fine){[data-ground=night] .cf-pause:hover :is(.pz-rt,.pz-kt){stroke-opacity:1}}
+/* option B, switch ring-key (a class on figure.cf, off by default): the ring is the film's key. home.js Film() draws one arc a
+   step, 8 degrees apart, flat ends; the arc of the step being played fills with it, finished steps stay full, the end hold
+   shows all of them full */
+.pz-key .pz-rt,.pz-key .pz-rp{display:none}
+.pz-kt{stroke:currentColor;stroke-opacity:.45;stroke-width:1.5}
+.pz-kp{stroke:currentColor;stroke-width:2;stroke-dasharray:1 1;stroke-dashoffset:1}
 /* (c) p1-corner's tappable rows: each line of the film's walk sheet is a button that plays its step. Nothing shows until a hover
    or a keyboard focus, so the sheet reads as before */
 .cf-ln{position:relative}
@@ -1723,3 +1740,59 @@ html[lang=es] .po-mail p{margin:8px 0 10px}
 @media (max-width:369px){.po-pol .pol-due{display:none}}
 .pk-calc .pk-own{font-weight:400;color:var(--body)}
 @media (min-width:900px) and (max-width:959px){html[lang=es] .util{font-size:14px}}
+
+/* ======================================================= Batch 8, home-night (motion-2026-11-27). Home is settled (Franco, Nov 25),
+   so everything here is an option behind a switch, off by default: with no switch set the page is the one before this block,
+   pixel for pixel (the Pause ring's centring, above, is the one fix). The switches, each a class or an attribute a hand can set:
+     figure.cf-night data-n="N1"    the night film's 12:05 AM beat plays on the laptop, and the first check gets its pen ring
+     figure.cf-night data-n="N0"    the smaller cut: the desk steps back for that beat
+     #night .lamp-2                 the lamp redrawn: the only lit thing in the band is the paper
+     #night .lamp-2.lamp-on         the same lamp comes on, once (SYSTEM 22 says plates don't move: a suggestion)
+     figure.cf .ring-key            the Pause ring as the film's key (rules beside the ring's, above)
+   home.js reads ?sw=N1,ring-key,lamp-2,lamp-on and sets them, so one build shows every version. */
+
+/* ---------- N1: Outlook's Inbox on the laptop (the walk film's Outlook, .cf-olw and .ol-*, with six attachment chips) ---------- */
+.cf-night .cf-inbox{visibility:hidden;opacity:0}
+.cf-inbox .ol-empty{visibility:visible;opacity:1}
+.cf-inbox .ol-bars{grid-template-columns:36px minmax(0,1fr) auto;padding:9px 14px;align-items:center}
+.cf-inbox .ol-bars>i+i{grid-column:2}
+.cf-inbox .ol-bars:nth-child(3n) i+i+i{width:48%}
+.cf-inbox .ol-bars:nth-child(3n+1) i+i+i{width:72%}
+/* the chip: a paperclip and a bar for the file's name, Outlook's own grey outline. One rule set for the chip in its row and for
+   the copy that flies (home.js puts that one in .cf-fx, outside the window, so the window's edge never cuts it) */
+.ol-att{grid-column:3;grid-row:1/3;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px 0 6px;border:1px solid #d1d1d1;border-radius:4px;background:#fff;color:#605e5c}
+.ol-att svg{flex:none;width:12px;max-width:none;height:12px}
+.ol-att svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ol-att>i{display:block;width:30px;height:7px;border-radius:4px;background:#d6d4d2}
+.ol-bars:nth-child(odd) .ol-att>i{width:22px}
+.ol-bars:nth-child(3n) .ol-att>i{width:36px}
+.cf-inbox .ol-att{visibility:hidden;opacity:0}   /* the scene's own end: the six are filed */
+.cf-att-fly{position:absolute;left:0;top:0;visibility:hidden;opacity:0}
+/* the walk film's flyer shadow (.cf-fly), as a layer of its own: only its opacity moves, and a chip at rest casts none */
+.cf-att-sh{position:absolute;inset:-1px;border-radius:5px;box-shadow:0 10px 22px rgba(0,0,0,.22);opacity:0}
+/* the Clients folder: Outlook's selected fill as a layer (opacity), and the plain count */
+.ol-cli{position:relative;display:flex;justify-content:space-between;gap:8px}
+.ol-cli>*{position:relative}
+.ol-fsel{position:absolute!important;inset:0;border-radius:5px;background:#CFE3FB}
+.ol-n{font-weight:600;color:#0F548C}
+/* a narrower laptop hides the walk's folder pane; this scene needs it (the chips go to a folder), so the reading pane gives way */
+@container cf (min-width:760px) and (max-width:1099px){.cf-inbox .ol-fold{display:block}.cf-inbox .ol-read{display:none}.cf-inbox .ol-list{flex:1 1 auto;margin-right:8px;border-radius:6px}}
+/* N1's first check: the pen ring round the bill's amount, the hero sheet's ring (system.js Lumora.ring) in the pen's red */
+.cf-ring path{stroke:var(--pen);stroke-width:2.2}
+
+/* ---------- lamp-2: the lamp redrawn (lamp-night-2.svg, tools make_lamp2.py): the only lit thing in the band is the paper ---------- */
+.ink-lamp-2{display:none;height:auto;background:none;box-shadow:none}
+.lamp-2 .ink-lamp-w{display:none}
+.lamp-2:not(.lamp-pine) .ink-lamp-2{display:block}
+/* ---------- lamp-on: it comes on once (home.js lampOn). l2-off is the unlit first frame, only ever set by script, so reduced
+   motion, ?still and JS off show the lit drawing. Opacity and stroke-dashoffset only; then still for good ---------- */
+@keyframes l2-show{from{opacity:0}to{opacity:1}}
+@keyframes l2-rise{from{opacity:.45}to{opacity:1}}
+@keyframes l2-draw{0%{stroke-dashoffset:1;opacity:0}1%{opacity:1}100%{stroke-dashoffset:0;opacity:1}}
+.l2-off .l2-edge{opacity:.45}
+.l2-off .l2-bulb,.l2-off .l2-dr{opacity:0}
+:is(.l2-off,.l2-go) .l2-dr path{stroke-dasharray:1 1}
+.l2-off .l2-dr path{stroke-dashoffset:1}
+.l2-go .l2-bulb{animation:l2-show 90ms linear both}
+.l2-go .l2-edge{animation:l2-rise 450ms 250ms cubic-bezier(.33,1,.68,1) both}
+.l2-go .l2-dr path{animation:l2-draw var(--t) var(--d) cubic-bezier(.3,0,.5,1) both}

@@ -28,11 +28,11 @@
 <link rel="icon" href="/v4/assets/mark.svg">
 <link rel="preload" href="/v4/assets/fonts/FamiljenGrotesk-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/v4/assets/fonts/FamiljenGrotesk-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/v4/system.css?v=3bb6c470">
-<link rel="stylesheet" href="/v4/trade-page.css?v=3bb6c470">
+<link rel="stylesheet" href="/v4/system.css?v=8260e2d5">
+<link rel="stylesheet" href="/v4/trade-page.css?v=8260e2d5">
 <script>document.documentElement.classList.add('js');if(/^(127\.0\.0\.1|localhost|)$/.test(location.hostname)||/[?&]review\b/.test(location.search))document.documentElement.classList.add('review')</script>
-<script src="/v4/trades.js?v=3bb6c470" defer></script>
-<script src="/v4/system.js?v=3bb6c470" defer></script>
+<script src="/v4/trades.js?v=8260e2d5" defer></script>
+<script src="/v4/system.js?v=8260e2d5" defer></script>
 <style>
 /* ===== About, its own parts (after system.css and trade-page.css). Type sizes stay on the one scale (15, 17, 20, 24, 32, 44,
    64) outside the pictures, and every clamp reaches its top by 1280px, where Lumora.lint() measures it. */
@@ -148,6 +148,36 @@
 .jh li.late::before{border-color:#b86b00;background:#fbefd2}
 .jh li.lost::before{border-color:#55555a;background:#55555a}   /* the lost step stays ink, so the page's red is the figure under the picture */
 .jh-gap{grid-column:2/4;justify-self:start;margin-top:4px;font:500 15px/1.2 var(--font);color:var(--pencil)}   /* 2026-10-16: upright and level, as the pencil */
+/* The history fills in at the pace it happened, once (Dec 4, motion run, batch 7), and the wait is the part you feel. The script at
+   the page's end puts .run on the figure when the window and the money line are whole between the header and the call bar and the
+   page has been still 350 ms (.run.now for a reader already past it: the finished picture at once); every beat is a time on that
+   one clock. The window, its title and the job's heading are in full ink from the first frame, and the five steps wait, laid out,
+   so nothing changes height. A step inks in by opacity: its dot in 150 ms, its words 100 ms later in 220 ms, and the line down to it
+   with its dot (--t the step's time, --n the next step's). 400 ms the call, 900 ms the visit, then nothing until 2300 ms: the
+   three days, the longest hold, on purpose. 2300 ms the quote; 2700 ms the red pen goes once round its date (system.css pen-go by
+   stroke-dashoffset, --pen-lead its wait; the loop is system.js pencil()'s); 3700 ms the reply, 4200 ms no invoice, 4600 ms the
+   line under the figure (260 ms). About 4.9 s, under 5, so no Pause. Opacity and stroke-dashoffset only: no row slides, the window
+   never moves, no word is typed. Reduced motion, ?still, JS off and print show the finished picture.
+   --o is a waiting step's ink. The dots and the line wait at .35; the words wait at 4.5:1 or better on the window's white (.6 of
+   #111 is 4.9:1; .82 of the grey #55555a is 4.7:1), so a reader who stops with the picture half in view can still read them.
+   data-wait-ink="pale" on the figure is the flat .35 of the run's first brief (2.3:1 on the bold words), kept as the extra version */
+.jh li:nth-child(1){--t:400ms;--n:900ms}.jh li:nth-child(2){--t:900ms;--n:2300ms}.jh li:nth-child(3){--t:2300ms;--n:3700ms}.jh li:nth-child(4){--t:3700ms;--n:4200ms}.jh li:nth-child(5){--t:4200ms}
+.jh li::before,.jh li::after{--o:.35}
+.jh li>b{--o:.6}
+.jh li>:is(time,small,.jh-gap){--o:.82}
+.ops-pic[data-wait-ink=pale] .jh li>*{--o:.35}
+.jh li.late{--pen-lead:2700ms}
+.ops-find .pen-under{--pen-lead:4600ms;--pen-d:260ms;--pen-ease:cubic-bezier(.3,0,.5,1)}
+@keyframes jh-ink{from{opacity:var(--o)}to{opacity:1}}
+@media screen and (prefers-reduced-motion:no-preference){
+  html.js:not(.still) .ops-pic:not(.run) .jh li::before,html.js:not(.still) .ops-pic:not(.run) .jh li::after,html.js:not(.still) .ops-pic:not(.run) .jh li>*{opacity:var(--o)}
+  html.js:not(.still) .ops-pic.run:not(.now) .jh li::before{animation:jh-ink 150ms var(--ease-out) var(--t) both}
+  html.js:not(.still) .ops-pic.run:not(.now) .jh li::after{animation:jh-ink 150ms var(--ease-out) var(--n) both}
+  html.js:not(.still) .ops-pic.run:not(.now) .jh li>*{animation:jh-ink 220ms var(--ease-out) calc(var(--t) + 100ms) both}
+  /* the ring as a CSS border (no fitted loop: the fonts not in yet) can't be drawn, so it fades in over the stroke's last 120 ms, as on the trade papers */
+  html.js:not(.still) .jh li[data-draw]:not(.drawn) .pc::after{opacity:0}
+  html.js:not(.still) .jh li[data-draw].drawn:not(.pen-now) .pc::after{animation:fadein 120ms linear calc(var(--pen-lead) + var(--pen-d,600ms) - 120ms) both}
+}
 
 /* 4 rules we keep, the page's one pine band (Nov 25; ink until then): the pad is paper, so its text is paper ink on the owner's green
    desk. The night rules stay for the switch under the signature's note below */
@@ -157,8 +187,8 @@
 [data-ground=night] .pad h2,[data-ground=night] .pad b{color:var(--ink)}
 /* the rules are signed and stamped (Nov 25, job B; his call: to take it back, put data-ground="night" on #rules, and the stamp goes with
    the green). Under the last rule, on the pad's own 36px lines: his signature, written once when it and the pad's foot are whole in
-   view (a box slides in from the left while the picture inside it slides the other way), the typed name, and the company seal
-   as a flat stamp in the logo's red (Franco, Nov 25: "should be red for sure"), which stands still */
+   view (along the pen's own path, sign-seal below), the typed name, and the company seal
+   as a flat stamp in the logo's red (Franco, Nov 25: "should be red for sure"), which lands after the pen (sign-seal below) */
 .pad-sign{display:flex;align-items:center;gap:14px 64px;min-height:144px;margin-top:36px}
 .pad .letter-pen{overflow:hidden;height:84px;margin:24px 0 0 -2px}
 .pad-name{font-size:15px;line-height:36px;color:var(--muted)}
@@ -166,10 +196,31 @@
 @media (max-width:759px){.seal{width:108px;height:108px}}   /* Franco, Nov 25: "a tiny bit smaller on the phone version" (132 and 116 before) */
 @media (max-width:419px){.pad-sign{gap:0;justify-content:space-between;margin-right:-8px}.seal{width:100px;height:100px}}
 @media (max-width:379px){.pad-sign{display:block;margin-right:0}.seal{margin:14px 0 22px}}
+/* sign-seal (batch 6): his signature writes on along the pen's own path and the seal lands after the pen. The scan stays the
+   ink; a mask of five strokes laid on the pen's path opens it by stroke-dashoffset (pen up between strokes 4 and 5), the dot
+   comes in one frame, and 250 ms after the last stroke the stamp comes down in 100 ms. Still, reduced motion, ?still, no script
+   and print: signed and stamped from the start. The seal is turned 4 degrees and pressed by hand (seal-stamp-worn.svg); two
+   switches on .pad-sign take either back: data-seal-tilt="off" (level) and data-seal-wear="off" (the even stamp) */
+.pad-sign{--seal-tilt:-4deg}
+.pad-sign[data-seal-tilt=off]{--seal-tilt:0deg}
+.pad-sign[data-seal-wear=off] .seal{content:url(/v4/how-about/assets/seal-stamp.svg)}
+.seal{transform:rotate(var(--seal-tilt))}
+.pad .letter-pen .sig-w{display:block;width:160px;height:auto}
+.sig-w path{stroke-dasharray:1 2}
+@keyframes sig-go{0%{stroke-dashoffset:1;opacity:0}1%{opacity:1}100%{stroke-dashoffset:0;opacity:1}}
+@keyframes sig-dot{from{opacity:0}to{opacity:1}}
+@keyframes seal-land{from{transform:scale(1.1) rotate(calc(var(--seal-tilt) - 2deg));opacity:.35}to{transform:rotate(var(--seal-tilt));opacity:1}}
 @media screen and (prefers-reduced-motion:no-preference){
-  html.js:not(.still) .pad-sign .letter-pen,html.js:not(.still) .pad-sign .letter-pen img{transition:transform 700ms var(--ease-move)}
-  html.js:not(.still) .pad-sign:not(.penned) .letter-pen{transform:translateX(-101%)}
-  html.js:not(.still) .pad-sign:not(.penned) .letter-pen img{transform:translateX(101%)}
+  html.js:not(.still) .pad-sign:not(.stamped) .sig-w path{stroke-dashoffset:1;opacity:0}
+  html.js:not(.still) .pad-sign:not(.stamped) .sig-dot,html.js:not(.still) .pad-sign:not(.stamped) .seal{opacity:0}
+  html.js:not(.still) .pad-sign.penned:not(.stamped) .sig-s1{animation:sig-go 260ms cubic-bezier(0.3,0,1,1) 400ms both}
+  html.js:not(.still) .pad-sign.penned:not(.stamped) .sig-s2{animation:sig-go 320ms linear 700ms both}
+  html.js:not(.still) .pad-sign.penned:not(.stamped) .sig-s3{animation:sig-go 219ms linear 1040ms both}
+  html.js:not(.still) .pad-sign.penned:not(.stamped) .sig-s3t{animation:sig-go 23ms linear 1297ms both}
+  html.js:not(.still) .pad-sign.penned:not(.stamped) .sig-s4{animation:sig-go 360ms linear 1340ms both}
+  html.js:not(.still) .pad-sign.penned:not(.stamped) .sig-s5{animation:sig-go 280ms cubic-bezier(0.3,1,0.7,1) 1840ms both}
+  html.js:not(.still) .pad-sign.penned:not(.stamped) .sig-dot{animation:sig-dot 1ms linear 2140ms both}
+  html.js:not(.still) .pad-sign.penned:not(.stamped) .seal{animation:seal-land 100ms cubic-bezier(.3,0,1,1) 2390ms forwards}
 }
 
 .ab-rules .cta-inline{max-width:820px;margin-inline:auto}
@@ -207,6 +258,7 @@
 .where-llc{margin-top:10px;color:var(--body)}
 .bird-line{display:flex;align-items:center;gap:14px;margin-top:24px;font-size:17px;color:var(--ink)}
 .bird-line img{width:44px;height:auto;flex:none}
+.ab-where .county .tw:not(.big)::before{width:4px;height:4px}.ab-where .county .tw{text-shadow:0 0 3px var(--sheet),0 0 3px var(--sheet),0 0 2px var(--sheet)}
 .ab-where .county{justify-self:center}
 .county .tw.ul{display:block;transform:translate(-100%,calc(-100% - 9px))}   /* Gainesville's label up and to the left of its dot, clear of Newberry at every width */
 .county .tw.ul::before{position:absolute;right:-6px;bottom:-15px}
@@ -345,7 +397,7 @@
             <ol>
               <li><b>Primera llamada, cita agendada</b><time>lun. 5&nbsp;de oct., 9:12&nbsp;a.&nbsp;m.</time><small>Línea del negocio, contestó la oficina</small></li>
               <li><b>Visita al cliente</b><time>mar. 6&nbsp;de oct., de 8&nbsp;a 12</time><small>Dave, camioneta 1. Tomó medidas y fotos.</small></li>
-              <li class="late"><b>Cotización enviada, $1,810.00</b><time class="pc">vie. 9&nbsp;de oct., 4:40&nbsp;p.&nbsp;m.</time><span class="jh-gap">Salió 3&nbsp;días después de la visita</span></li>
+              <li class="late" data-draw data-wait><b>Cotización enviada, $1,810.00</b><time class="pc">vie. 9&nbsp;de oct., 4:40&nbsp;p.&nbsp;m.</time><span class="jh-gap">Salió 3&nbsp;días después de la visita</span></li>
               <li class="lost"><b>Respuesta del cliente</b><time>lun. 12&nbsp;de oct.</time><small>“Gracias, ya contratamos a otra empresa.”</small></li>
               <li><b>Factura</b><time>Ninguna</time><small>Sin trabajo y sin próxima visita</small></li>
             </ol>
@@ -354,7 +406,7 @@
       </div>
       <div class="ops-find">
         <p class="pencil">La visita al cliente fue el martes. La cotización salió el viernes. Para entonces el cliente ya tenía otras dos.</p>
-        <p class="find"><span class="find-k">Se pierde:</span><span class="find-usd money">$1,900 al mes<svg class="pen-under" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" data-draw><path pathLength="1" d="M2 6C28 2 60 9 98 4"/></svg></span><span class="find-f">En la hoja de ejemplo: cotizaciones que tardan más de 48&nbsp;horas en salir, 5&nbsp;trabajos ×&nbsp;$380 de ganancia por trabajo.</span></p>
+        <p class="find"><span class="find-k">Se pierde:</span><span class="find-usd money">$1,900 al mes<svg class="pen-under" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" data-draw data-wait><path class="pen-go" pathLength="1" d="M2 6C28 2 60 9 98 4"/></svg></span><span class="find-f">En la hoja de ejemplo: cotizaciones que tardan más de 48&nbsp;horas en salir, 5&nbsp;trabajos ×&nbsp;$380 de ganancia por trabajo.</span></p>
       </div>
     </figure>
     <div class="ops-list" id="automate">
@@ -388,9 +440,9 @@
           <li><p><b>Sus cuentas y sus datos son suyos desde el principio.</b> Lo que construimos pasa a ser suyo, por escrito, cuando queda pagado. Si dejamos de trabajar juntos, usted se queda con todo, con una hoja de una página, en español o en inglés, para manejarlo.</p></li>
         </ol>
         <div class="pad-sign">
-          <div><span class="letter-pen" aria-hidden="true"><img src="/v4/assets/signature.png" alt="" width="160" height="84"></span>
+          <div><span class="letter-pen" aria-hidden="true"><svg class="sig-w" viewBox="0 0 320 167" width="160" height="83.5" focusable="false"><mask id="sig-m" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="167"><g fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path class="sig-s1" pathLength="1" d="M91.4 20.9L89.9 18.1L85.4 13.4L80.9 10.4L76.9 8.7L72.6 7.6L68.6 7.9L64.7 10.3L62.5 12.9L57.2 21.9L54.1 28.6L35.9 74.9L21.1 106.4L20.1 110.9L17.6 113.9L12.7 122.6L2.6 143.6"/><path class="sig-s2" pathLength="1" d="M18.4 116.4L25.9 111.3L24.1 113.9L24.9 115.5L27.4 115.9L37.6 114.4L38.6 115.4L38.1 119.2L38.1 117.1L39.4 114.9L40.9 113.9L43.6 113.6L44.9 112.6L72.6 81.1L96 51.6L106.8 35.6L116.1 19.1L118.6 16.1L122.6 2.9L118.8 16.1L118.5 20.4L112.3 39.6L98.1 76.6L84.3 106.1L81.3 113.6L78.4 117.4L72.3 129.6L57.6 164.1"/><path class="sig-s3" pathLength="1" d="M82.1 111.6L79.8 120.1L79.9 123.6L80.9 124.5L82.9 124.5L86.6 121.6L88.9 121.1L89.7 122.1L89.9 123.7L90.1 122.6L91.3 128.1L91 129.7L103.5 109.4L122.8 80.9L143.8 47.1L150.3 37.9L156.8 21.4L159.9 10.1L156.8 21.4L149.9 38.9L149.2 43.4L146.4 51.6L130.2 96.5L127.6 103L125.2 109L122.6 115.5L119.6 122.5L115.4 129.1L106.6 152.9"/><path class="sig-s3t" pathLength="1" d="M130.4 101.1L127.3 107.1L127.5 112.9L128.7 115.9L128.4 119.4L129.6 119.5L141.6 113.4"/><path class="sig-s4" pathLength="1" d="M122.9 127.9L125.9 125.7L129.6 124.7L145.6 123.9L189.1 119.4L126.9 125.3L123.1 124.6L92.6 125L83.4 124.4L68.9 124.6L64.1 125.9L58.9 125.9L63.6 125.9L67.6 127.5L99.1 131.3L181.6 138.5L215.6 142.8L222.4 144.6L224.9 144.6L219.1 145.6L185.1 145.6L84.4 143.1L36.9 143.4L13.1 145.7L8.9 147.1L9.4 148.3L12.1 149.4L32.1 152.4"/><path class="sig-s5" pathLength="1" d="M289.9 25.6L288.1 24.5L284.4 23.9L276.4 25.5L267.4 28.8L262.9 31.4L259.3 34.6L257.4 38.1L257 41.9L258.2 45.6L260.4 49.1L265 54.4L273.4 61.1L279.6 65L314.6 82.5L317.4 86.1L317 90.4L314.1 95.1L306.9 102.3L286.1 118.4L252.6 142.2L232.4 154.1L230.1 156.9"/></g><rect class="sig-dot" width="320" height="167" fill="#fff"/></mask><image href="/v4/assets/signature.png" width="320" height="167" mask="url(#sig-m)"/></svg></span>
           <p class="pad-name">Franco A. Soto, dueño</p></div>
-          <img class="seal" src="/v4/how-about/assets/seal-stamp.svg" alt="Sello de Lumora Group LLC, Gainesville, Florida" width="132" height="132" loading="lazy">
+          <img class="seal" src="/v4/how-about/assets/seal-stamp-worn.svg" alt="Sello de Lumora Group LLC, Gainesville, Florida" width="132" height="132" loading="lazy">
         </div>
       </div>
     </div>
@@ -442,7 +494,7 @@
     </div>
     <div class="county" role="img" aria-label="Mapa del condado de Alachua con Gainesville, Alachua, High Springs, Newberry, Archer, Micanopy, Hawthorne y Waldo marcados.">
       <img src="/v4/assets/alachua.svg" alt="" width="1000" height="965" loading="lazy">
-      <span class="tw big ul" style="--x:55.2%;--y:55.8%" aria-hidden="true">Gainesville</span><span class="tw" style="--x:31.3%;--y:31.7%" aria-hidden="true">Alachua</span><span class="tw" style="--x:15.2%;--y:25.1%" aria-hidden="true">High Springs</span><span class="tw" style="--x:13.8%;--y:56.8%" aria-hidden="true">Newberry</span><span class="tw ur" style="--x:26.6%;--y:77.2%" aria-hidden="true">Archer</span><span class="tw l" style="--x:61.5%;--y:81.6%" aria-hidden="true">Micanopy</span><span class="tw l" style="--x:90.2%;--y:66.3%" aria-hidden="true">Hawthorne</span><span class="tw l" style="--x:78.3%;--y:31.6%" aria-hidden="true">Waldo</span>
+      <span class="tw big ul" style="--x:53.4%;--y:54.7%" aria-hidden="true">Gainesville</span><span class="tw" style="--x:31.4%;--y:31.0%" aria-hidden="true">Alachua</span><span class="tw" style="--x:15.5%;--y:24.8%" aria-hidden="true">High Springs</span><span class="tw" style="--x:13.6%;--y:55.6%" aria-hidden="true">Newberry</span><span class="tw ur" style="--x:26.6%;--y:73.9%" aria-hidden="true">Archer</span><span class="tw l" style="--x:63.4%;--y:79.3%" aria-hidden="true">Micanopy</span><span class="tw l" style="--x:90.2%;--y:64.0%" aria-hidden="true">Hawthorne</span><span class="tw l" style="--x:77.9%;--y:31.6%" aria-hidden="true">Waldo</span>
     </div>
   </div>
 </section>
@@ -455,7 +507,7 @@
       <div class="close-act">
         <div class="arrow-to">
           <a class="btn btn-lg" href="tel:+13522260681"><svg class="ico-call" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8.4 2.9c-.4-.8-1.3-1.2-2.1-.9L4.2 2.7C3 3.1 2.3 4.3 2.5 5.6c1 7 7.8 14.3 15.1 15.6 1.3.2 2.5-.5 3-1.7l.7-2c.3-.8-.1-1.7-.8-2.1l-2.9-1.6c-.7-.4-1.6-.3-2.1.3l-1.1 1.2c-2.6-1.3-4.6-3.4-5.8-5.9l1.2-1.1c.6-.5.7-1.4.4-2.1z"/></svg>Llámenos</a>
-          <svg class="pen-arrow" viewBox="0 0 110 84" aria-hidden="true" data-draw><path pathLength="1" d="M98 17C100 42 80 55 16 55"/><path pathLength="1" d="M28 46L15 55 28 64"/></svg>
+          <svg class="pen-arrow" viewBox="0 0 110 84" aria-hidden="true" data-draw><path class="pen-go" pathLength="1" d="M98 17C98 18 98.6 21.2 98.1 23.1C97.7 25 96.6 27 95.4 28.6C94.2 30.2 92.6 31.6 91 32.8C89.4 34.1 87.6 35.1 85.8 36.1C84.1 37.1 82.2 37.9 80.4 38.7C78.5 39.6 76.7 40.3 74.8 41C72.9 41.8 70.9 42.5 69 43.2C67 43.9 65 44.6 63.1 45.2C61.2 45.9 59.3 46.5 57.3 47.1C55.4 47.7 53.3 48.3 51.3 48.8C49.3 49.3 47.4 49.8 45.3 50.2C43.3 50.7 41.2 51.1 39.2 51.4C37.2 51.8 35.3 52.1 33.3 52.4C31.3 52.7 29.1 53 27.1 53.3C25 53.6 23.1 53.8 21.1 54.1C19.1 54.4 16 54.9 15 55"/><path class="pen-go pen-barb" pathLength="1" d="M14.8 54.8Q20.4 51.4 24.9 46.6"/><path class="pen-go pen-barb" pathLength="1" d="M15.3 55.5Q20.4 57.7 24.7 61.2"/></svg>
         </div>
         <p class="c4-tel"><a class="cta-tel" href="tel:+13522260681">(352) 226-0681</a> <a class="u c4-sms" href="sms:+13522260681?&amp;body=Hola%2C%20vi%20su%20p%C3%A1gina%20web%20y%20me%20interesa%20la%20llamada%20sin%20costo.%20%C2%BFCu%C3%A1ndo%20podemos%20hablar%3F">O mándenos un mensaje</a></p>
       </div>
@@ -508,15 +560,60 @@
 <nav class="callbar" aria-label="Llámenos o escríbanos"><a href="tel:+13522260681"><svg class="ico-call" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8.4 2.9c-.4-.8-1.3-1.2-2.1-.9L4.2 2.7C3 3.1 2.3 4.3 2.5 5.6c1 7 7.8 14.3 15.1 15.6 1.3.2 2.5-.5 3-1.7l.7-2c.3-.8-.1-1.7-.8-2.1l-2.9-1.6c-.7-.4-1.6-.3-2.1.3l-1.1 1.2c-2.6-1.3-4.6-3.4-5.8-5.9l1.2-1.1c.6-.5.7-1.4.4-2.1z"/></svg>Llamar <span class="cb-n">(352) 226-0681</span></a><a href="sms:+13522260681?&amp;body=Hola%2C%20vi%20su%20p%C3%A1gina%20web%20y%20me%20interesa%20la%20llamada%20sin%20costo.%20%C2%BFCu%C3%A1ndo%20podemos%20hablar%3F">Mensaje</a></nav>
 <script>
 (function () {
-  var line = document.querySelector('.pad-sign'), pad = line && line.closest('.pad');
+  /* sign-seal: the write-on starts when the pad's foot is whole between the header and the call bar and the page has been still for
+     350 ms (DIRECTION 2.5); someone who scrolls past it first gets it signed and stamped at once. It never replays. When the stamp is down, .stamped
+     hands the pad back to the still CSS, so the last frame is the still page to the pixel */
+  var line = document.querySelector('.pad-sign'), pad = line && line.closest('.pad'), wait;
   if (!pad) return;
+  function where() {
+    var h = document.querySelector('.hdr'), c = document.querySelector('.callbar'), bar = c && c.getClientRects().length ? c.offsetHeight : 0,
+        top = h ? h.getBoundingClientRect().bottom : 0, r = line.getBoundingClientRect();
+    if (r.bottom < top) return -1;
+    return r.top >= top && pad.getBoundingClientRect().bottom <= innerHeight - bar ? 1 : 0;
+  }
+  line.addEventListener('animationend', function (e) { if (e.target.classList.contains('seal')) line.classList.add('stamped'); });
+  function done(c) { clearTimeout(wait); line.classList.add(c); removeEventListener('scroll', look); removeEventListener('resize', look); }
   function look() {
-    var h = document.querySelector('.hdr'), c = document.querySelector('.callbar'), bar = c && c.getClientRects().length ? c.offsetHeight : 0;
-    if (line.getBoundingClientRect().top < (h ? h.getBoundingClientRect().bottom : 0) || pad.getBoundingClientRect().bottom > innerHeight - bar) return;
-    line.classList.add('penned');
-    removeEventListener('scroll', look); removeEventListener('resize', look);
+    clearTimeout(wait);
+    var w = where();
+    if (w < 0) return done('stamped');
+    if (w > 0) wait = setTimeout(function () { if (where() > 0) done('penned'); }, 350);
   }
   addEventListener('scroll', look, { passive: true }); addEventListener('resize', look); look();
+})();
+</script>
+<script>
+(function () {
+  // About's office-work picture tells itself once (Dec 4, motion run, batch 7; the beats are in the <style> above, at .jh-gap).
+  // It starts when the picture is whole between the header and the call bar and the page has been still 350 ms; where the picture
+  // is taller than that space, or 85% of it shows, when the part that tells the story is whole there (s0 to s1 below). Then .run on the
+  // figure and .drawn on its pen marks ([data-draw][data-wait], which nothing else starts), in one step, so the CSS runs every beat
+  // on one clock. A reader whose screen is already past the story's first line gets the finished picture at once (.now, .pen-now).
+  // It never replays. ?still and reduced motion: nothing here runs and system.js shows the marks drawn.
+  var fig = document.querySelector('#ops .ops-pic'), q = function (s) { return fig && fig.querySelector(s); },
+      a = q('.scr-win'), z = q('.find-usd'), s0 = q('.jh ol'), s1 = q('.find-usd'), timer;
+  if (!a || !z || !s0 || !s1 || /[?&]still\b/.test(location.search) || !matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+  function go(now) {
+    fig.classList.add('run'); if (now) fig.classList.add('now');
+    [].forEach.call(fig.querySelectorAll('[data-draw][data-wait]'), function (m) {
+      var pc = m.querySelector('.pc');
+      if (pc && pc._penD) m.style.setProperty('--pen-d', pc._penD + 'ms');   // a loop's time goes with its words' length (system.js penTime)
+      m.classList.add('drawn'); if (now) m.classList.add('pen-now');
+    });
+    removeEventListener('scroll', move); removeEventListener('resize', move); document.removeEventListener('visibilitychange', move); clearTimeout(timer);
+  }
+  function look(idle) {
+    var h = document.querySelector('.hdr'), c = document.querySelector('.callbar'), top = h ? Math.max(0, h.getBoundingClientRect().bottom) : 0,
+        end = c && c.getClientRects().length ? c.getBoundingClientRect().top : innerHeight,
+        t = a.getBoundingClientRect().top, b = z.getBoundingClientRect().bottom, st = s0.getBoundingClientRect().top, sb = s1.getBoundingClientRect().bottom,
+        seen = Math.min(b, end) - Math.max(t, top);
+    if (b <= t) return;                                  // not laid out
+    if (st < top - 12) return go(true);                  // the story's first line is gone above the header: the reader is past it
+    if (!idle || document.hidden || sb > end) return;
+    if (seen >= b - t - 1 || b - t > end - top || seen >= .85 * (b - t)) go(false);
+  }
+  function move() { look(false); clearTimeout(timer); timer = setTimeout(function () { look(true); }, 350); }
+  addEventListener('scroll', move, { passive: true }); addEventListener('resize', move); document.addEventListener('visibilitychange', move); move();
 })();
 </script>
 </body>

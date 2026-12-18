@@ -7,7 +7,7 @@
    (AC: Kestrel Air), and on a phone one line under the header says which trade is showing once the filter has scrolled away.
    Since the everything run (2026-11-25) a stage's place on a phone ("5 of 10") counts the stages showing, a block whose stages are all
    empty hides with them, and a picture of the one job shows only beside rows at least as tall as it and its stage's name; where it
-   doesn't fit on the pine block, the name goes over the rows. One movement: the bill's four lines land in the Excel sheet once.
+   doesn't fit on the pine block, the name goes over the rows. Two movements, each once: every line of the bill hands its row to the Excel sheet, and each picture of the one job plays its beat.
    Filtering has no animation. Without JS the filter, the links and the line are hidden and every line shows with its trade names (list.css).
    The Spanish page (what-we-automate.es.html, agency pass 2026-10-18) runs the same file; only the three lines it writes change words. */
 (function () {
@@ -114,21 +114,112 @@
   var c = box.querySelector('input:checked');
   if (c && c.value !== 'all') show(c.value, false);
 
-  // job: show our work. The bill's four lines land in the Excel sheet one after another, once, when the whole picture is in view between
-  // the header and the call bar (on a phone, where the picture is taller than the screen, when the sheet is); then "Not yet" takes its
-  // tint. A sheet already on screen or passed at load, reduced motion and ?still show it landed; so does a visitor who scrolls by it
-  var doc = document.getElementById('papers');
-  if (doc && !(window.Lumora && Lumora.still) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  // The page's one-time pictures. Each plays once, when the reader has stopped on it: the page still for 350 ms (so nothing lands on a
+  // page that is still moving) and the picture whole between the header and the call bar. One picture moves at a time; a second one
+  // whole on the same tall screen waits for the first. Reduced motion, ?still, print and no JS never arm any of it: the page's own CSS
+  // is the finished frame
+  var doc = document.getElementById('papers'), calm = !(window.Lumora && Lumora.still) && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var box2 = function (e) { return e.getBoundingClientRect(); }, moving = null, lookBill = function () {}, lookJob = lookBill;
+
+  // job: show our work. Each line of the bill hands its row over, once: the yellow is laid on the line's PO number and its row lands in
+  // the Excel sheet just behind it, line after line, then the row nobody billed takes its amber (list.css keeps the clock: .hl-go,
+  // .wa-land). This only says when: the bill's lines and the sheet's rows are both whole between the header and the call bar. On a
+  // phone the sheet sits under the bill and the picture is taller than the screen: a reader who stops on the bill gets its four
+  // strokes there (.wa-ink) and the rows when the sheet is in view (.wa-rows); one already past the bill's lines gets the rows alone,
+  // their lines marked first. A sheet already on screen or passed at load shows it landed; so does a visitor who scrolls the sheet out
+  // of view while it plays, scrolls by without stopping, or uses a tab
+  if (doc && calm) {
     var pic = function () { return pics.filter(function (p) { return !p.hidden; })[0]; };
-    var box2 = function (e) { return e.getBoundingClientRect(); };
-    var done = function () { removeEventListener('scroll', land); doc.classList.remove('wa-wait', 'wa-land'); };
-    var land = function () {
-      var p = pic(), top = hdrBottom(), bot = barTop(), b = box2(p);
-      if (b.bottom < top) return done();
-      if (b.height > bot - top) b = box2(p.querySelector('.wa-panels'));
-      if (b.top >= top && b.bottom <= bot) { removeEventListener('scroll', land); doc.classList.add('wa-land'); setTimeout(done, 1900); }
+    var panel = function () { return pic().querySelector('[role=tabpanel]:not([hidden])'); };
+    var seen = function (e) { var b = box2(e); return b.top >= hdrBottom() && b.bottom <= barTop(); };
+    var cl = doc.classList, timer = 0, was;
+    var done = function () {
+      var on = cl.contains('wa-land');
+      clearTimeout(timer); removeEventListener('scroll', move); cl.remove('wa-wait', 'hl-wait', 'hl-go', 'wa-ink', 'wa-land', 'wa-rows');
+      if (on) setTimeout(function () { lookJob(); }, 400);   // a picture of the one job that waited for the bill
     };
-    if (pic() && box2(pic()).top > innerHeight) { doc.classList.add('wa-wait'); addEventListener('scroll', land, { passive: true }); }
-    doc.addEventListener('click', function (e) { if (e.target.closest('[role=tab]')) done(); });
+    var look = lookBill = function () {
+      if (moving || !cl.contains('wa-wait') || cl.contains('wa-land')) return;
+      var p = pic(), top = hdrBottom(), bill = p.querySelector('.wa-page table'), sheet = p.querySelector('.xl table'), inked = cl.contains('wa-ink');
+      if (box2(p).bottom < top) return done();
+      if (!inked && seen(bill) && seen(sheet)) cl.add('hl-go', 'wa-land');
+      else if (seen(sheet) && (inked || box2(bill).top < top)) { cl.remove('hl-wait', 'hl-go', 'wa-ink'); cl.add('wa-land', 'wa-rows'); }
+      else if (!inked && seen(bill) && box2(sheet).top > box2(bill).bottom) cl.add('hl-go', 'wa-ink');
+    };
+    var move = function () {
+      clearTimeout(timer);
+      if (!cl.contains('wa-land')) timer = setTimeout(look, 350);
+      else if (!seen(pic().querySelector('.xl table'))) done();
+    };
+    if (pic() && box2(pic()).top > innerHeight) { cl.add('wa-wait', 'hl-wait'); addEventListener('scroll', move, { passive: true }); }
+    doc.addEventListener('animationend', function (e) {   // the amber is the last thing in
+      if (e.animationName !== 'waTint' || !e.pseudoElement) return;
+      var p = e.target.closest('.wa-tl'); if (p) p.classList.remove('wa-tl'); else done();
+    });
+    // a tab ends it at once. The extra version (data-tab-land on the picture or on anything round it; off by default): the picked
+    // tool's panel is there at once and its lines land as one group, the flagged one taking its amber after them (list.css .wa-tl)
+    ['click', 'keydown'].forEach(function (k) {
+      doc.addEventListener(k, function (e) { if (e.target.closest('[role=tab]')) was = panel(); }, true);
+      doc.addEventListener(k, function (e) {
+        if (!e.target.closest('[role=tab]')) return;
+        done();
+        var p = panel(); if (p === was || !p.closest('[data-tab-land]')) return;
+        [].forEach.call(doc.querySelectorAll('.wa-tl'), function (x) { x.classList.remove('wa-tl'); });
+        p.classList.add('wa-tl');
+      });
+    });
+  }
+
+  // job: one order, followed through the job. Ana Ruiz's order MC-4471 is in five pictures down the list, and in each the yellow is
+  // laid on its number with the same stroke (.hl) and that tool does its one thing: the reply is drafted, the estimate filled, the
+  // job booked, the deposit matched, the owner told. The wrong-detail picture plays the same way: one check passes, one is caught.
+  // list.css keeps each clock (.wj-wait is the first frame, .wj-go the beat); this only says when, and ends a beat on its last
+  // animation, so nothing here counts time. A picture on screen or passed at load is simply finished; so is one the reader scrolls
+  // past, or stops on with more than half of it under the header. A picture cut by the header by less than that still plays: what
+  // finishes its story is at its foot
+  var todo = calm && document.body.getAnimations ? [].filter.call(document.querySelectorAll('.wj, .wa-cost-pic'), function (f) { return !f.getClientRects().length || box2(f).top > innerHeight; }) : [];
+  if (todo.length) {
+    var idle = false, wait = 0;
+    var end = function (f) {
+      f.classList.remove('wj-wait', 'wj-go', 'hl-wait', 'hl-go');
+      [].forEach.call(f.querySelectorAll('.wj-cov'), function (c) { c.remove(); });
+      if (moving === f) { moving = null; setTimeout(function () { lookJob(); if (idle) lookBill(); }, 400); }
+    };
+    // the reply writes itself: a white cover over each line of it gives way to the right one letter at a time, so every frame shows
+    // whole letters and none fades. The letters differ in width and the line may wrap, so their places are measured (transform only)
+    var write = function (p) {
+      var t = p.firstChild, n = t.length, rg = document.createRange(), o = box2(p), rows = [], i, q, k;
+      for (i = 1; i <= n; i++) { rg.setStart(t, 0); rg.setEnd(t, i); q = rg.getClientRects(); k = q.length - 1; (rows[k] = rows[k] || { r: q[k], at: [] }).at[i] = q[k].right; }
+      rows.forEach(function (w) {
+        var c = document.createElement('i'), x0 = w.r.left, W = w.at[w.at.length - 1] - x0, x = 0, kf = [];
+        for (i = 0; i <= n; i++) { if (w.at[i]) x = w.at[i] - x0; kf.push({ transform: 'scaleX(' + (1 - x / W) + ')', easing: 'steps(1)' }); }
+        c.className = 'wj-cov'; c.style.cssText = 'left:' + (x0 - o.left) + 'px;top:' + (w.r.top - o.top) + 'px;width:' + W + 'px;height:' + w.r.height + 'px';
+        p.appendChild(c); c.animate(kf, { duration: 700, delay: 450, fill: 'both' });
+      });
+    };
+    lookJob = function () {
+      var top = hdrBottom(), bot = barTop();
+      todo = todo.filter(function (f) {
+        var r = box2(f), cut = r.top < top - r.height / 2;
+        if (!r.height) return true;                                    // not shown (a phone, a stage the filter emptied): it waits
+        if (r.bottom < top || idle && cut && r.bottom <= bot) { end(f); return false; }
+        if (!idle || moving || cl && cl.contains('wa-land') || cut || r.bottom > bot) return true;
+        var re = f.querySelector('.wj-re p'), pc = f.querySelector('.pc'), fin = function () { end(f); };
+        moving = f;
+        if (pc && pc._penD) f.style.setProperty('--pen-d', pc._penD + 'ms');   // the ring's time goes with its words (system.js penTime)
+        f.classList.add('wj-go', 'hl-go');
+        if (re) write(re);
+        Promise.all(f.getAnimations({ subtree: true }).map(function (a) { return a.finished; })).then(fin, fin);
+        return false;
+      });
+    };
+    var stir = function () {
+      idle = false; clearTimeout(wait);
+      if (moving) { var r = box2(moving); if (r.bottom < hdrBottom() || r.top > barTop()) end(moving); }
+      lookJob();
+      wait = setTimeout(function () { idle = true; lookJob(); }, 350);
+    };
+    todo.forEach(function (f) { f.classList.add('wj-wait', 'hl-wait'); });
+    addEventListener('scroll', stir, { passive: true }); addEventListener('resize', stir); box.addEventListener('change', stir);
   }
 })();

@@ -28,11 +28,11 @@
 <link rel="icon" href="/v4/assets/mark.svg">
 <link rel="preload" href="/v4/assets/fonts/FamiljenGrotesk-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/v4/assets/fonts/FamiljenGrotesk-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/v4/system.css?v=3bb6c470">
-<link rel="stylesheet" href="/v4/trade-page.css?v=3bb6c470">
+<link rel="stylesheet" href="/v4/system.css?v=8260e2d5">
+<link rel="stylesheet" href="/v4/trade-page.css?v=8260e2d5">
 <script>document.documentElement.classList.add('js');if(/^(127\.0\.0\.1|localhost|)$/.test(location.hostname)||/[?&]review\b/.test(location.search))document.documentElement.classList.add('review')</script>
-<script src="/v4/trades.js?v=3bb6c470" defer></script>
-<script src="/v4/system.js?v=3bb6c470" defer></script>
+<script src="/v4/trades.js?v=8260e2d5" defer></script>
+<script src="/v4/system.js?v=8260e2d5" defer></script>
 <style>
 /* ===== How it works, its own parts (after system.css and trade-page.css). Type sizes stay on the one scale (15, 17, 20, 24,
    32, 44, 64), and every clamp reaches its top by 1280px, where Lumora.lint() measures it. */
@@ -55,6 +55,7 @@
 .hiw-tl .tl-head{flex-direction:row;align-items:baseline}
 /* 2026-10-16: the walk row's card bleeds out by its padding (system.css), so its words keep the other rows' x */
 .hiw-tl .tl4 .price,.hiw-tl .tl4 .mb{font-size:17px}
+a.tl-go:focus-visible{margin-block:2px 0!important}   /* batch 9: its tap padding stands 2px proud of its margin, so focus (system.css, a.u) keeps those 2px */
 .tl-go{justify-self:start;font-size:15px;padding-block:12px;margin-block:-10px -12px}   /* each row jumps to its step (H1); a 44px tall tap area without moving the layout */
 @media (min-width:900px){
   .hiw-g{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:56px;align-items:start}
@@ -211,7 +212,9 @@ pre.bm-code{/* ui-ok: mono the code picture is code (SYSTEM.md 16, the one code 
 .bm-code .k{/* ui-ok: purple a code editor's keyword colour, inside the code picture */color:#7b3f9e}.bm-code .f{color:#0b57a8}.bm-code .s{color:#16602b}.bm-code .n{color:#8a4b00}   /* keywords, function names, the shop's file and label names, names set once */
 .bm-code .c,.bm-code .d{font-family:var(--sys);color:#3d3b36;font-size:1.06em;line-height:1}   /* line-height 1: the sans would make comment lines taller than code lines; upright since 2026-10-16 (Franco: no italic, pictures too), the sans sets comments apart from the code */
 .bm-code.is-run .l{opacity:.42}
-.bm-code .l.hot{/* ui-ok: stripe the code editor's own current-line marker, inside the code picture */opacity:1;background-color:#fff1b8;box-shadow:inset 3px 0 0 #111110}
+.bm-code .l{position:relative;isolation:isolate}
+.bm-code .l::after{/* ui-ok: stripe the code editor's own current-line marker, inside the code picture */content:"";position:absolute;inset:0;z-index:-1;background:#fff1b8;box-shadow:inset 3px 0 0 #111110;opacity:0;pointer-events:none}   /* batch 9: the yellow and the ink bar are a layer that fades by opacity (it faded by background-color) */
+.bm-code .l.hot,.bm-code .l.hot::after{opacity:1}
 .bm[data-run=done][data-view=code] .bm-code{overflow-y:auto;overscroll-behavior:contain}
 .bm[data-view=screen] .bm-code{opacity:0;transform:translateY(-16px);visibility:hidden}
 /* the run log: its top strip shows under the code, four Waiting rows that tick on; on the owner's screen it fills the window */
@@ -276,8 +279,18 @@ html:not(.js) .bm-foot{display:none}   /* it needs JS (the footer is one button 
   .bm-log::before{transition:opacity 300ms var(--ease-out) 150ms}
   .bm-hl,.bm-det{transition:opacity 150ms var(--ease-out)}
   .bm-foot,.bm-nx{transition:opacity 150ms var(--ease-out),visibility 0s 150ms}
-  .bm-code .l{transition:opacity var(--t-enter) var(--ease-out),background-color var(--t-enter) var(--ease-out)}
-  .bm-tt b{transition:opacity 300ms var(--ease-out)}
+  .bm-code .l,.bm-code .l::after{transition:opacity 150ms var(--ease-out)}
+  /* batch 9 (Dec 4): the title swaps as a label does, the old one out in 140ms and the new one in over the next 140ms, never both
+     (they cross-dissolved on top of each other) */
+  .bm-tt b{transition:opacity 140ms var(--ease-in)}
+  .bm[data-view=code] .bm-tt b:first-child,.bm[data-view=screen] .bm-tt b+b{transition:opacity 140ms var(--ease-out) 140ms}
+  /* the first run's one move: the file's top up to main(), 900ms on the move curve, by transform (it scrolled 27 lines in 0.4s).
+     Every later run starts in place: the window's body goes out in 200ms, the state is reset unseen (bm-snap), and it comes back
+     in over 220ms, the page fade inside one window; the owner's finished screen never turns back into Waiting rings */
+  .bm.bm-glide .bm-code code{transition:transform 900ms var(--ease-move)}
+  .bm-body{transition:opacity 220ms var(--ease-out)}
+  .bm.bm-out .bm-body{opacity:0;transition:opacity 200ms var(--ease-in)}
+  .bm.bm-snap .bm-body *,.bm.bm-snap .bm-body *::before,.bm.bm-snap .bm-body *::after,.bm.bm-snap.bm-hard .bm-tt b{transition:none!important;animation:none!important}
   .bm[data-run=running] .bm-rows li.on>b{animation:bm-in var(--t-enter) var(--ease-out) both}   /* job: cause and effect, the row ticks on as its step ends */
 }
 @keyframes bm-in{from{opacity:0;transform:translateX(-4px)}}
@@ -315,6 +328,25 @@ html:not(.js) .bm-foot{display:none}   /* it needs JS (the footer is one button 
 .fx-tools .tabs-wrap>.pic[hidden]{display:block!important;visibility:hidden}
 .fx-tools .tabs-wrap .scr-win{height:100%}
 .fx-tools .tabs-wrap>.pic[hidden] .scr-win{box-shadow:none}
+/* batch 9 (hiw-tool-tabs, Dec 4): the one thing the three windows share, the $41.20 relief valve on job 4471, sits at one height
+   under the window's top in all three (it was about 200, 165 and 142px down at 1440), so on a pick the eye keeps it. The script at
+   the page's end measures the three and sets --air above the line in the shorter ones, inside a head each window already has: the
+   job's name in the job software and the email's time in the tool we build sit in a light head band that takes the air above and
+   below its words (a gap under a bare line read as a fault), and on narrow phones, where the job software is the tallest, Excel's
+   formula bar and header row share it. No data added or changed; the three windows keep one height. The swap stays instant; the flagged line's tint is a layer that comes in
+   over 220ms, 80ms after a pick, so the one thing that moves is the one thing that stayed. Reduced motion and ?still: there at once */
+#tp1 .xl-fx{padding-block:calc(6px + var(--air,0px) / 4)}
+#tp1 .xl th{padding-block:calc(6px + var(--air,0px) / 4)}
+#tp2 .js-h{margin:-14px -14px 10px;padding:calc(14px + var(--air,0px) / 2) 14px calc(5px + var(--air,0px) / 2);background:#f7f7f8;border-bottom:1px solid #e6e6ea}
+#tp3 .ts-when{margin:-14px -14px 6px;padding:calc(10px + var(--air,0px) / 2) 14px calc(10px + var(--air,0px) / 2);background:#f7f7f8;border-bottom:1px solid #e6e6ea}
+#fix :is(.xl tr.on td,.dt tr.n td,.doc-li li.new){position:relative;isolation:isolate}
+#fix :is(.xl tr.on td:not(:first-child),.dt tr.n td,.doc-li li.new){background:none}
+#fix .xl tr.on td:first-child{background:#f3f3f3}
+#fix :is(.xl tr.on td,.dt tr.n td,.doc-li li.new)::before{content:"";position:absolute;inset:0;z-index:-1;background:#e9f5ec;pointer-events:none}
+#fix .xl tr.on td:first-child::before{background:#dedede}
+#fix .doc-li li.new::before{background:#eef6ee}
+@media screen and (prefers-reduced-motion:no-preference){html.js:not(.still) #fix .tabs-wrap.picked>.pic:not([hidden]) :is(.xl tr.on td,.dt tr.n td,.doc-li li.new)::before{animation:fx-tint 220ms var(--ease-out) 80ms both}}
+@keyframes fx-tint{from{opacity:0}}
 .ts-when{margin:0 0 6px;font-size:13px;color:#55555a}
 .jobscr .win-b{padding:14px}
 .js-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}
@@ -352,14 +384,42 @@ html:not(.js) .bm-foot{display:none}   /* it needs JS (the footer is one button 
 .rp-two p{font-size:14px;color:#3a3a3f}
 .rp-two b{display:block;font-family:var(--font);font-size:24px;color:#111;font-weight:600}
 .rp-two b i{font-style:normal;color:#77757a;font-weight:500}
-.bars{position:relative;display:grid;grid-template-columns:repeat(8,1fr);align-items:end;gap:6px;height:84px;border-bottom:1.5px solid #111}
-.bars span{display:block;background:#8d8a82;height:var(--h)}
-.bars span.f{background:#111}
-/* Nov 25: the two groups are named on the chart, where the key with its two squares was: the first over its bars, After right over the
-   short ones (25% of 84px) */
+/* Dec 4 (motion run, batch 7): the chart is a unit chart. Every ticket with no job number is one slip, Plumbing's supply ticket made
+   small (22 by 28px: the report's own white, an ink edge, two grey lines, the scalloped foot, a 1px shadow straight down), stacked by
+   week from the baseline, 3px apart: 4, 3, 4, 3 before the fix, then 1, 0, 1, 0, where the edge is 1.5px so After still reads
+   darker. A week with none is an empty column. Until then eight flat bars 84px tall, with a hairline for each zero week that read as
+   a rendering slip, and the reader had to map "14 to 2" onto bar heights. 124px: four slips, their gaps and 3px over the baseline */
+.bars{position:relative;display:grid;grid-template-columns:repeat(8,1fr);align-items:end;gap:6px;height:124px;border-bottom:1.5px solid #111}
+.bars span{display:flex;flex-direction:column-reverse;align-items:center;gap:3px;padding-bottom:3px}   /* column-reverse: a week's first slip is its bottom one */
+.slip{display:block;flex:none;width:22px;height:29px;margin-bottom:-1px;overflow:visible}   /* 29: the slip's 28 and its shadow's 1px, which lies in the gap under it */
+.slip-defs{position:absolute;width:0;height:0}
+/* Nov 25: the two groups are named on the chart, where the key with its two squares was: the first over its slips, After right over
+   the one slip of its first week (the 3px under the slip, its 28 and 6px of air) */
 .bars-lab{margin:14px 0 5px;font-size:12px;line-height:1.35;color:#3a3a3f}
-.bars>b{position:absolute;left:calc(50% + 3px);bottom:calc(25% + 5px);font-size:12px;line-height:1.35;font-weight:600;color:#111}
+.bars>b{position:absolute;left:calc(50% + 3px);bottom:37px;font-size:12px;line-height:1.35;font-weight:600;color:#111}
 .bars-x{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;font-size:12px;color:#55555a;text-align:center;margin-top:4px}
+/* The report tells it in order, once (Dec 4, motion run, batch 7): fourteen tickets land week by week, then the two that still came
+   in after the fix, and the money last, because it is the result. The script at the page's end puts .run on the figure when the
+   report is between the header and the call bar and the page has been still 350 ms (.run.now for a reader already past it: the
+   finished report at once), and every beat is a time on that one clock. A slip lands in 160 ms, 6px down, no bounce; a week's slips
+   90 ms apart from the bottom, the next week 120 ms after the last one is down (--w: 400, 950, 1410, 1960 ms). 2.8 s After inks
+   in, 3.05 s and 3.35 s its two slips, 3.85 s the pencil line under the figure (260 ms: system.css pen-go, whose wait is --pen-lead).
+   About 4.1 s. Transform, opacity and stroke-dashoffset only; no bar grows and no figure counts. Reduced motion, ?still, JS off and
+   print show the finished report. --wait-ink is After before its time: .6 of #111 on the sheet is 4.9:1, so it can be read while it
+   waits; data-wait-ink="pale" on the figure is the .35 of the run's first brief (2.3:1), kept as the extra version */
+.mc-pic{--wait-ink:.6}
+.mc-pic[data-wait-ink=pale]{--wait-ink:.35}
+.bars span:nth-child(1){--w:400ms}.bars span:nth-child(2){--w:950ms}.bars span:nth-child(3){--w:1410ms}.bars span:nth-child(4){--w:1960ms}.bars span:nth-child(5){--w:3050ms}.bars span:nth-child(7){--w:3350ms}
+.slip:nth-child(2){--i:1}.slip:nth-child(3){--i:2}.slip:nth-child(4){--i:3}
+#check .pen-under{--pen-lead:3850ms;--pen-d:260ms;--pen-ease:cubic-bezier(.3,0,.5,1)}
+@keyframes mc-land{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes mc-ink{from{opacity:var(--wait-ink)}to{opacity:1}}
+@media screen and (prefers-reduced-motion:no-preference){
+  html.js:not(.still) .mc-pic:not(.run) .slip{opacity:0}
+  html.js:not(.still) .mc-pic:not(.run) .bars>b{opacity:var(--wait-ink)}
+  html.js:not(.still) .mc-pic.run:not(.now) .slip{animation:mc-land 160ms cubic-bezier(.33,1,.68,1) calc(var(--w) + var(--i,0)*90ms) both}
+  html.js:not(.still) .mc-pic.run:not(.now) .bars>b{animation:mc-ink 220ms var(--ease-out) 2800ms both}
+}
 .rp-next{font-size:14px;color:#3a3a3f}
 .rp-next b{font-weight:700;color:#111;white-space:nowrap}   /* ink, not red: $501.00 leads alone (one red per screen) */
 .rp-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:#55555a;padding-top:10px}
@@ -812,14 +872,15 @@ html:not(.js) .bm-foot{display:none}   /* it needs JS (the footer is one button 
       </div>
       <figure class="mc-pic">
         <div data-nosnippet class="pic">
-          <div class="report" data-paper role="img" aria-label="One monthly check page for the example shop, December, with two fixes running. What the fixes did: 2,021 dollars this month, 501 dollars in parts that never reached an invoice and 4 jobs kept, 1,520 dollars, from quotes that now go out the same day. Supply tickets with no job number fell from 14 a month to 2, shown as weekly bars, the last four after the fix, and quotes sent 48 or more hours late fell from 9 to 1. What broke: one supplier bill came in a new layout; the matcher stopped and told us, and it was fixed. Next problem: the same job typed in three places, 411 dollars a month.">
+          <div class="report" data-paper role="img" aria-label="One monthly check page for the example shop, December, with two fixes running. What the fixes did: 2,021 dollars this month, 501 dollars in parts that never reached an invoice and 4 jobs kept, 1,520 dollars, from quotes that now go out the same day. Supply tickets with no job number fell from 14 a month to 2, shown as one slip a ticket, week by week, the last four weeks after the fix, and quotes sent 48 or more hours late fell from 9 to 1. What broke: one supplier bill came in a new layout; the matcher stopped and told us, and it was fixed. Next problem: the same job typed in three places, 411 dollars a month.">
             <div class="rp-h" aria-hidden="true"><div><b>Monthly check</b><small>The example shop, December</small></div></div>
             <div aria-hidden="true">
-              <div class="rp-sec"><p class="rp-k">What the fixes did</p><p class="rp-big"><span class="money">$2,021<svg class="pen-under" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" data-draw data-wait><path pathLength="1" d="M2 6C28 2 60 9 98 4"/></svg></span><span>this month: $501 in parts that never reached an invoice, and 4&nbsp;jobs kept ($1,520) from quotes that now go out the same day</span></p></div>
+              <div class="rp-sec"><p class="rp-k">What the fixes did</p><p class="rp-big"><span class="money">$2,021<svg class="pen-under" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" data-draw data-wait><path class="pen-go" pathLength="1" d="M2 6C28 2 60 9 98 4"/></svg></span><span>this month: $501 in parts that never reached an invoice, and 4&nbsp;jobs kept ($1,520) from quotes that now go out the same day</span></p></div>
               <div class="rp-sec">
                 <div class="rp-two"><p>Supply tickets with no job number<b>14 <i>to</i> 2</b></p><p>Quotes sent 48+ hours late<b>9 <i>to</i> 1</b></p></div>
                 <p class="bars-lab">Tickets with no job number, before the fix</p>
-                <div class="bars"><span style="--h:100%"></span><span style="--h:75%"></span><span style="--h:100%"></span><span style="--h:75%"></span><span class="f" style="--h:25%"></span><span class="f" style="--h:3%"></span><span class="f" style="--h:25%"></span><span class="f" style="--h:3%"></span><b>After</b></div>
+                <svg class="slip-defs" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="mc-slip" viewBox="0 0 22 29"><path fill="#000" fill-opacity=".16" d="M0 1H22V25.75a2.75 2.75 0 0 1-5.5 0a2.75 2.75 0 0 1-5.5 0a2.75 2.75 0 0 1-5.5 0a2.75 2.75 0 0 1-5.5 0Z"/><path fill="#FFFEFB" stroke="#1d1d1f" d="M.5 .5H21.5V24.75a2.625 2.625 0 0 1-5.25 0a2.625 2.625 0 0 1-5.25 0a2.625 2.625 0 0 1-5.25 0a2.625 2.625 0 0 1-5.25 0Z"/><path stroke="#8d8a82" d="M5 7.5H17M5 12.5H13"/></symbol><symbol id="mc-slip-f" viewBox="0 0 22 29"><path fill="#000" fill-opacity=".16" d="M0 1H22V25.75a2.75 2.75 0 0 1-5.5 0a2.75 2.75 0 0 1-5.5 0a2.75 2.75 0 0 1-5.5 0a2.75 2.75 0 0 1-5.5 0Z"/><path fill="#FFFEFB" stroke="#1d1d1f" stroke-width="1.5" d="M.75 .75H21.25V24.5625a2.5625 2.5625 0 0 1-5.125 0a2.5625 2.5625 0 0 1-5.125 0a2.5625 2.5625 0 0 1-5.125 0a2.5625 2.5625 0 0 1-5.125 0Z"/><path stroke="#8d8a82" d="M5 7.5H17M5 12.5H13"/></symbol></svg>
+                <div class="bars"><span><svg class="slip" viewBox="0 0 22 29"><use href="#mc-slip"/></svg><svg class="slip" viewBox="0 0 22 29"><use href="#mc-slip"/></svg><svg class="slip" viewBox="0 0 22 29"><use href="#mc-slip"/></svg><svg class="slip" viewBox="0 0 22 29"><use href="#mc-slip"/></svg></span><span><svg class="slip" viewBox="0 0 22 29"><use href="#mc-slip"/></svg><svg class="slip" viewBox="0 0 22 29"><use href="#mc-slip"/></svg><svg class="slip" viewBox="0 0 22 29"><use href="#mc-slip"/></svg></span><span><svg class="slip" viewBox="0 0 22 29"><use href="#mc-slip"/></svg><svg class="slip" viewBox="0 0 22 29"><use href="#mc-slip"/></svg><svg class="slip" viewBox="0 0 22 29"><use href="#mc-slip"/></svg><svg class="slip" viewBox="0 0 22 29"><use href="#mc-slip"/></svg></span><span><svg class="slip" viewBox="0 0 22 29"><use href="#mc-slip"/></svg><svg class="slip" viewBox="0 0 22 29"><use href="#mc-slip"/></svg><svg class="slip" viewBox="0 0 22 29"><use href="#mc-slip"/></svg></span><span class="f"><svg class="slip" viewBox="0 0 22 29"><use href="#mc-slip-f"/></svg></span><span class="f"></span><span class="f"><svg class="slip" viewBox="0 0 22 29"><use href="#mc-slip-f"/></svg></span><span class="f"></span><b>After</b></div>
                 <div class="bars-x"><span>W1</span><span>W2</span><span>W3</span><span>W4</span><span>W5</span><span>W6</span><span>W7</span><span>W8</span></div>
               </div>
               <div class="rp-sec"><p class="rp-k">What broke</p><p class="rp-next">One supplier bill came in a new layout. The matcher stopped and told us. Fixed.</p></div>
@@ -887,7 +948,7 @@ html:not(.js) .bm-foot{display:none}   /* it needs JS (the footer is one button 
       <div class="close-act">
         <div class="arrow-to">
           <a class="btn btn-lg" href="tel:+13522260681"><svg class="ico-call" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8.4 2.9c-.4-.8-1.3-1.2-2.1-.9L4.2 2.7C3 3.1 2.3 4.3 2.5 5.6c1 7 7.8 14.3 15.1 15.6 1.3.2 2.5-.5 3-1.7l.7-2c.3-.8-.1-1.7-.8-2.1l-2.9-1.6c-.7-.4-1.6-.3-2.1.3l-1.1 1.2c-2.6-1.3-4.6-3.4-5.8-5.9l1.2-1.1c.6-.5.7-1.4.4-2.1z"/></svg>Call us</a>
-          <svg class="pen-arrow" viewBox="0 0 110 84" aria-hidden="true" data-draw><path pathLength="1" d="M98 17C100 42 80 55 16 55"/><path pathLength="1" d="M28 46L15 55 28 64"/></svg>
+          <svg class="pen-arrow" viewBox="0 0 110 84" aria-hidden="true" data-draw><path class="pen-go" pathLength="1" d="M98 17C98 18 98.6 21.2 98.1 23.1C97.7 25 96.6 27 95.4 28.6C94.2 30.2 92.6 31.6 91 32.8C89.4 34.1 87.6 35.1 85.8 36.1C84.1 37.1 82.2 37.9 80.4 38.7C78.5 39.6 76.7 40.3 74.8 41C72.9 41.8 70.9 42.5 69 43.2C67 43.9 65 44.6 63.1 45.2C61.2 45.9 59.3 46.5 57.3 47.1C55.4 47.7 53.3 48.3 51.3 48.8C49.3 49.3 47.4 49.8 45.3 50.2C43.3 50.7 41.2 51.1 39.2 51.4C37.2 51.8 35.3 52.1 33.3 52.4C31.3 52.7 29.1 53 27.1 53.3C25 53.6 23.1 53.8 21.1 54.1C19.1 54.4 16 54.9 15 55"/><path class="pen-go pen-barb" pathLength="1" d="M14.8 54.8Q20.4 51.4 24.9 46.6"/><path class="pen-go pen-barb" pathLength="1" d="M15.3 55.5Q20.4 57.7 24.7 61.2"/></svg>
         </div>
         <p class="c4-tel"><a class="cta-tel" href="tel:+13522260681">(352) 226-0681</a> <a class="u c4-sms" href="sms:+13522260681?&amp;body=Hi%2C%20I%20saw%20your%20website.%20When%20is%20a%20good%20time%20for%20the%20free%20call%3F">Or send a text</a></p>
       </div>
@@ -970,20 +1031,36 @@ html:not(.js) .bm-foot{display:none}   /* it needs JS (the footer is one button 
 </script>
 <script>
 (function () {
-  var line = document.querySelector('#check .pen-under'), page = line && line.closest('.report');
-  if (!page) return;
-  var wait;
-  function draw() { line.classList.add('drawn'); removeEventListener('scroll', look); removeEventListener('resize', look); }
-  function look() {
-    clearTimeout(wait);
-    var h = document.querySelector('.hdr'), c = document.querySelector('.callbar'), bar = c && c.getClientRects().length ? c.offsetHeight : 0,
-        top = h ? Math.max(0, h.getBoundingClientRect().bottom) : 0, end = innerHeight - bar, r = page.getBoundingClientRect(), l = line.getBoundingClientRect(),
-        seen = Math.min(r.bottom, end) - Math.max(r.top, top), most = seen >= 0.85 * Math.min(r.height, end - top);
-    if (l.top < top || l.bottom > end || !most) return;
-    if (r.height > end - top || seen >= r.height - 1) draw();
-    else wait = setTimeout(draw, 500);   // a fast scroll can pass the frame where all of it shows: most of it, and the reader stopped
+  // The monthly check's report tells itself once (Dec 4, motion run, batch 7; the beats are in the <style> above, at .bars).
+  // It starts when the picture is whole between the header and the call bar and the page has been still 350 ms; where the picture
+  // is taller than that space, or 85% of it shows, when the part that tells the story is whole there (s0 to s1 below). Then .run on the
+  // figure and .drawn on its pen marks ([data-draw][data-wait], which nothing else starts), in one step, so the CSS runs every beat
+  // on one clock. A reader whose screen is already past the story's first line gets the finished picture at once (.now, .pen-now).
+  // It never replays. ?still and reduced motion: nothing here runs and system.js shows the marks drawn.
+  var fig = document.querySelector('#check .mc-pic'), q = function (s) { return fig && fig.querySelector(s); },
+      a = q('.report'), z = q('.report'), s0 = q('.rp-big .money'), s1 = q('.bars-x'), timer;
+  if (!a || !z || !s0 || !s1 || /[?&]still\b/.test(location.search) || !matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+  function go(now) {
+    fig.classList.add('run'); if (now) fig.classList.add('now');
+    [].forEach.call(fig.querySelectorAll('[data-draw][data-wait]'), function (m) {
+      var pc = m.querySelector('.pc');
+      if (pc && pc._penD) m.style.setProperty('--pen-d', pc._penD + 'ms');   // a loop's time goes with its words' length (system.js penTime)
+      m.classList.add('drawn'); if (now) m.classList.add('pen-now');
+    });
+    removeEventListener('scroll', move); removeEventListener('resize', move); document.removeEventListener('visibilitychange', move); clearTimeout(timer);
   }
-  addEventListener('scroll', look, { passive: true }); addEventListener('resize', look); look();
+  function look(idle) {
+    var h = document.querySelector('.hdr'), c = document.querySelector('.callbar'), top = h ? Math.max(0, h.getBoundingClientRect().bottom) : 0,
+        end = c && c.getClientRects().length ? c.getBoundingClientRect().top : innerHeight,
+        t = a.getBoundingClientRect().top, b = z.getBoundingClientRect().bottom, st = s0.getBoundingClientRect().top, sb = s1.getBoundingClientRect().bottom,
+        seen = Math.min(b, end) - Math.max(t, top);
+    if (b <= t) return;                                  // not laid out
+    if (st < top - 12) return go(true);                  // the story's first line is gone above the header: the reader is past it
+    if (!idle || document.hidden || sb > end) return;
+    if (seen >= b - t - 1 || b - t > end - top || seen >= .85 * (b - t)) go(false);
+  }
+  function move() { look(false); clearTimeout(timer); timer = setTimeout(function () { look(true); }, 350); }
+  addEventListener('scroll', move, { passive: true }); addEventListener('resize', move); document.addEventListener('visibilitychange', move); move();
 })();
 </script>
 <script>
@@ -1001,18 +1078,29 @@ html:not(.js) .bm-foot{display:none}   /* it needs JS (the footer is one button 
   // motion or ?still: no run, the finished screen, no Pause. ?view=code opens on the code, for review shots.
   function codeDemo() {
     var fig = document.querySelector('[data-bm]'); if (!fig) return;
-    var code = fig.querySelector('.bm-code'), lines = code.querySelectorAll('.l'), rows = fig.querySelectorAll('.bm-rows li'),
+    var code = fig.querySelector('.bm-code'), file = code.querySelector('code'), lines = code.querySelectorAll('.l'), rows = fig.querySelectorAll('.bm-rows li'),
         segs = fig.querySelectorAll('.seg button'), btn = fig.querySelector('.bm-pause'), src = fig.querySelector('.bm-src'), timers = [];
     var q = new URLSearchParams(location.search),
         still = (window.Lumora && Lumora.still) || q.has('still') || matchMedia('(prefers-reduced-motion: reduce)').matches;
     var STEPS = [[30, 31], [32, 33], [34, 35], [36, 37]], MAIN = 28;   // new_customers.py line numbers (new_jobs.py until the reviewers' round): comment and call; def main() is line 28
-    var FIRST = 800, GAP = 2000, LOG = 800, FOLD = 1400, HOLD = 3000;   // ms; FOLD covers the longest fold transition in the <style> above; HOLD, the finished screen before the next run
+    // batch 9 (Dec 4), ms. The first run: the file's top at rest (REST), the move up to main() (GLIDE), a beat (LOCK), then step 1 at
+    // 2.0 s. Every later run: the body out (OUT), reset unseen, back in (IN), a beat (BACK), step 1 at 1.22 s. Steps GAP apart, each
+    // ticked LOG after it lights; the last lit for CLEAR, then MORPH later the fold to the owner's screen (8.2 s on the first run),
+    // FOLD covers the fold's longest transition in the <style> above, HOLD the finished screen before the next run
+    var REST = 800, GLIDE = 900, LOCK = 300, OUT = 200, IN = 220, BACK = 800, GAP = 1500, LOG = 900, CLEAR = 1400, MORPH = 300, FOLD = 1400, HOLD = 3000;
     var LAB = ES ? { pause: 'Pausar', play: 'Reproducir' } : { pause: 'Pause', play: 'Play' },
         LAL = ES ? { pause: 'Pausar la animación', play: 'Reproducir la animación' } : { pause: 'Pause animation', play: 'Play animation' };
-    var user = false, seen = false, due = true;   // user: he paused it (the button or a view of his own); due: a run waits for him to be back
+    var user = false, seen = false, due = true, played = false;   // user: he paused it (the button or a view of his own); due: a run waits for him to be back; played: the first run has started
     for (var j = 0; j < lines.length; j++) lines[j].style.setProperty('--ind', (/^ */.exec(lines[j].textContent)[0].length + 4) + 'ch');
-    function scrollTo(n, smooth) {         // line n at the top, under the code's 8px padding (a wrapped line on a 320 phone is taller, so measure)
-      code.scrollTo({ top: n > 1 ? lines[n - 1].offsetTop - 8 : 0, behavior: smooth && !still ? 'smooth' : 'auto' });
+    function codeAt(n, glide) {            // line n where line 1 sits (under the code's 8px padding), by transform (a wrapped line on a 320 phone is taller, so measure)
+      fig.classList.toggle('bm-glide', !!glide);
+      file.style.transform = n > 1 ? 'translateY(' + -(lines[n - 1].getBoundingClientRect().top - lines[0].getBoundingClientRect().top) + 'px)' : '';   // a distance inside the moving block, so the same wherever it stands
+      code.scrollTop = 0;
+    }
+    function snap(fn, hard) {              // a change of state with no transition, for while nothing of it shows
+      fig.classList.add('bm-snap'); fig.classList.toggle('bm-hard', !!hard);
+      fn(); void fig.offsetWidth;
+      fig.classList.remove('bm-snap', 'bm-hard');
     }
     function light(s) {
       for (var i = 0; i < lines.length; i++) lines[i].classList.toggle('hot', !!s && i + 1 >= s[0] && i + 1 <= s[1]);
@@ -1054,26 +1142,43 @@ html:not(.js) .bm-foot{display:none}   /* it needs JS (the footer is one button 
       code.inert = view !== 'code';
     }
     function label(m) { if (!btn) return; btn.setAttribute('aria-label', LAL[m]); btn.classList.toggle('is-paused', m !== 'pause'); btn.querySelector('.pt').textContent = LAB[m]; }
-    function stop() { while (timers.length) clearTimeout(timers.pop()); }
+    function stop() { while (timers.length) clearTimeout(timers.pop()); fig.classList.remove('bm-out'); }
     function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
     function finish(view) {
       stop(); light(null); done(STEPS.length); show(view);
       fig.setAttribute('data-run', 'done');
-      if (view === 'code') scrollTo(1, false);
+      if (view === 'code') codeAt(1);
+    }
+    function reset(n) {                    // the start state, set unseen: the code at line n, nothing run, the file's name in the bar
+      while (moving.length) moving.pop().cancel();
+      light(null); done(0); put('code'); codeAt(n);
     }
     function on() { return !user && seen && !document.hidden; }
     function again() { if (on()) run(); else due = true; }   // after the hold: the next run now, or when he is back
     function run() {
-      stop(); due = false; light(null); done(0); show('code'); scrollTo(1, false);
-      fig.setAttribute('data-run', 'running');
-      STEPS.forEach(function (s, i) {
-        at(FIRST + i * GAP, function () { light(s); if (!i) scrollTo(MAIN, true); });
-        at(FIRST + i * GAP + LOG, function () { done(i + 1); });
-      });
-      at(FIRST + STEPS.length * GAP, function () { light(null); show('screen'); });
-      at(FIRST + STEPS.length * GAP + FOLD, function () { finish('screen'); at(HOLD, again); });
+      stop(); due = false;
+      if (!played) {                       // the first run: from the file's top, the one move up to main()
+        played = true; snap(function () { reset(1); }, true);
+        fig.setAttribute('data-run', 'running');
+        at(REST, function () { codeAt(MAIN, true); });
+        steps(REST + GLIDE + LOCK);
+      } else {                             // every later run starts where the work is: no reverse fold, no scroll
+        fig.classList.add('bm-out');
+        at(OUT, function () { snap(function () { reset(MAIN); fig.setAttribute('data-run', 'running'); }); fig.classList.remove('bm-out'); });
+        steps(OUT + IN + BACK);
+      }
     }
-    function away() { if (fig.getAttribute('data-run') === 'running') { finish('screen'); due = true; } }   // stops on the finished screen
+    function steps(s0) {
+      STEPS.forEach(function (s, i) {
+        at(s0 + i * GAP, function () { light(s); });
+        at(s0 + i * GAP + LOG, function () { done(i + 1); });
+      });
+      var end = s0 + (STEPS.length - 1) * GAP + CLEAR;
+      at(end, function () { light(null); });
+      at(end + MORPH, function () { show('screen'); });
+      at(end + MORPH + FOLD, function () { finish('screen'); at(HOLD, again); });
+    }
+    function away() { if (timers.length || fig.getAttribute('data-run') === 'running') { finish('screen'); due = true; } }   // stops on the finished screen; timers too: a later run sets data-run only after OUT, and a reader who left inside those 200 ms had it play on off screen (fit, Dec 5)
     function pick(view) { finish(view); user = true; label('play'); }   // his own view: it stays there until he presses Play
     for (var i = 0; i < segs.length; i++) segs[i].addEventListener('click', function () { pick(this.getAttribute('data-view')); });
     src.addEventListener('click', function () { pick('code'); code.focus({ preventScroll: true }); });   // its button hides with the screen; focus goes to the code
@@ -1083,14 +1188,31 @@ html:not(.js) .bm-foot{display:none}   /* it needs JS (the footer is one button 
       if (user) { user = false; label('pause'); if (seen) run(); else due = true; }
       else { user = true; label('play'); finish('screen'); }
     });
-    light(null); done(0); show('code'); fig.setAttribute('data-run', 'idle');   // the start state: the code, nothing run yet
+    snap(function () { reset(1); }, true); fig.setAttribute('data-run', 'idle');   // the resting frame before any run: the file's top, the docstring, four Waiting
     new IntersectionObserver(function (es) {
       seen = es[0].intersectionRatio >= 0.6;
       if (!seen) away(); else if (due && on()) run();
     }, { threshold: [0, 0.6] }).observe(fig);
     document.addEventListener('visibilitychange', function () { if (document.hidden) away(); else if (due && on()) run(); });
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', codeDemo); else codeDemo();
+  // batch 9 (Dec 4), the tool tabs in 4: the flagged line at one height in the three windows (the <style> above), measured
+  // again when the column's width changes; a pick lets its tint come in
+  function toolTabs() {
+    var box = document.querySelector('#fix [data-tabs]'); if (!box) return;
+    var ps = [].slice.call(box.querySelectorAll('[role=tabpanel]')), bar = box.querySelector('[role=tablist]'), w0 = -1;
+    function fit() {
+      ps.forEach(function (p) { p.style.removeProperty('--air'); });
+      var tops = ps.map(function (p) { var w = p.querySelector('.scr-win'), f = p.querySelector('.xl tr.on, .dt tr.n, .doc-li li.new'); return f ? f.getBoundingClientRect().top - w.getBoundingClientRect().top : 0; }),
+          hi = Math.max.apply(null, tops);
+      ps.forEach(function (p, i) { if (hi - tops[i] > .25) p.style.setProperty('--air', (hi - tops[i]).toFixed(2) + 'px'); });
+    }
+    fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    if ('ResizeObserver' in window) new ResizeObserver(function (es) { var w = es[0].contentRect.width; if (w !== w0) { w0 = w; fit(); } }).observe(box);
+    bar.addEventListener('click', function () { box.classList.add('picked'); });
+    bar.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') box.classList.add('picked'); });
+  }
+  function boot() { codeDemo(); toolTabs(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 </script>
 </body>

@@ -26,11 +26,11 @@
 <link rel="icon" href="/v4/assets/mark.svg">
 <link rel="preload" href="/v4/assets/fonts/FamiljenGrotesk-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/v4/assets/fonts/FamiljenGrotesk-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/v4/system.css?v=3bb6c470">
-<link rel="stylesheet" href="/v4/trade-page.css?v=3bb6c470">
+<link rel="stylesheet" href="/v4/system.css?v=8260e2d5">
+<link rel="stylesheet" href="/v4/trade-page.css?v=8260e2d5">
 <script>document.documentElement.classList.add('js');if(/^(127\.0\.0\.1|localhost|)$/.test(location.hostname)||/[?&]review\b/.test(location.search))document.documentElement.classList.add('review')</script>
-<script src="/v4/trades.js?v=3bb6c470" defer></script>
-<script src="/v4/system.js?v=3bb6c470" defer></script>
+<script src="/v4/trades.js?v=8260e2d5" defer></script>
+<script src="/v4/system.js?v=8260e2d5" defer></script>
 <style>
 /* ===== Loss calculator, its own parts (after system.css and trade-page.css). Type sizes stay on the one scale (15, 17, 20, 24,
    32, 44, 64) outside the pictures; every clamp reaches its top by 1280px, where Lumora.lint() measures it. */
@@ -81,8 +81,10 @@ html:not(.js) .lk-bar{display:none}
 .lk-fig{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 26px;max-width:100%}   /* Nov 25: the period wraps under a long figure, and a figure past the tape steps down to its width (--n: its count of characters, set by the script), so no total pushes the page sideways */
 .lk-usd{position:relative;display:inline-block;margin:14px 6px 10px 18px;font-size:min(44px,calc((100cqi - 48px)/(var(--n,6)*.62)));font-weight:700;line-height:1.1;letter-spacing:-.02em;color:var(--red);white-space:nowrap}
 .lk-per{font-size:17px}
-.lk-usd .pen-ring{left:-24px;top:-12px;width:calc(100% + 48px);height:calc(100% + 24px)}
-.lk-usd.zero .pen-ring{visibility:hidden}   /* Nov 25: nothing to circle at $0 */
+.lk-usd.pc::after{inset:-16px -28px;border-radius:50%}   /* Nov 28 motion run (batch 12): with JS off, an ellipse clear of every digit, 10px inside the tape at 320; with JS, system.js draws the hand loop 4px off the figure's ink (.pc-loop) */
+.lk-usd.zero::after,.lk-usd.zero .pc-loop,.lk-usd.lk-wait .pc-loop{visibility:hidden}   /* Nov 25: nothing to circle at $0; Nov 28: the ring is away while the figure changes */
+.lk-dg,.lk-pr{display:inline-block;position:relative;overflow:hidden;vertical-align:top;height:1.1em}   /* the figure while it changes (script: roll) */
+.lk-dg i,.lk-pr i{display:block;font-style:normal}
 .lk-empty{padding:16px 0 4px;font-size:15px;font-weight:700;color:var(--ink)}
 .lk-note{margin-top:14px;font-size:15px;font-weight:400;color:var(--muted)}
 .lk-cta{margin-top:26px;gap:12px}
@@ -203,12 +205,19 @@ html:not(.js) .lk-bar{display:none}
   .how-g{gap:32px}
 }
 @media screen and (prefers-reduced-motion:no-preference){
-  .lk-lines li.pr{animation:lk-print 200ms var(--ease-out) both}   /* job: cause and effect. The changed line prints, then the total rolls, never together */
-  .lk-usd .pen-ring.go path{stroke-dasharray:1 1;animation:draw var(--t-draw) var(--ease-move) both}   /* drawn at the visitor's first change; on arrival it is there and still */
-  .lk-bar b.bump{animation:lk-bump var(--t-small) var(--ease-out)}   /* job: cause and effect. The figure he can see while typing nudges when it changes */
+  /* job: cause and effect (Nov 28 motion run, batch 12: the machine prints your number; steps, then lock). A changed line is in place at
+     once at full ink, under a cover of the tape's own white that slides off right in three steps: a print head crossing the line */
+  .lk-lines li{background:#fff}   /* a line fed down covers the rule above it while it steps, so no rule runs through a heading */
+  .lk-lines li.pr{position:relative;overflow:hidden}
+  .lk-lines li.pr::after,.lk-pr::after{content:"";position:absolute;inset:0 0 1px;background:#fff;animation:lk-head 180ms steps(3) both}
+  .lk-pr::after{inset:0}
+  .lk-dg i{animation:lk-roll 300ms cubic-bezier(.2,0,0,1) both}   /* the total: each column that changed rolls once, old out, new in */
+  .lk-dg.dn i{animation-name:lk-roll-dn}
+  .lk-usd{--pen-lead:300ms}   /* the ring: 300 ms after the total settles (system.css pen-go) */
 }
-@keyframes lk-print{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
-@keyframes lk-bump{from{opacity:.35;translate:0 6px}to{opacity:1;translate:0 0}}
+@keyframes lk-head{from{transform:translateX(0)}to{transform:translateX(100%)}}
+@keyframes lk-roll{from{transform:translateY(0)}to{transform:translateY(-100%)}}
+@keyframes lk-roll-dn{from{transform:translateY(-100%)}to{transform:translateY(0)}}
 /* 2026-10-15: on a phone every box starts at the same x, minus and plus on its right (tab order is unchanged) */
 @media (max-width:599px){.lk-form .step input{order:-1}}
 @media (max-width:899px){.lk-close .lk-rows+.pl-more{border-top:0;margin-top:16px}}   /* 2026-10-15: one hairline, not two; page-only, Contact keeps its line */
@@ -316,7 +325,7 @@ html:not(.js) .lk-bar{display:none}
               <li data-o="l-quotes" data-name="Cotizaciones que se enfriaron" data-task="quotes"><b>Cotizaciones que se enfriaron</b><span class="sum">2&nbsp;al mes ×&nbsp;$400 de ganancia por trabajo =&nbsp;$800&nbsp;al&nbsp;mes.</span><span class="v">$800</span></li>
               <li data-o="l-calls" data-name="Llamadas que nadie devolvió" data-task="calls"><b>Llamadas que nadie devolvió</b><span class="sum">6&nbsp;sin contestar − 3&nbsp;devueltas = 3&nbsp;por semana ×&nbsp;52&nbsp;÷&nbsp;12 = 13.0 al mes ×&nbsp;24% convertidas en trabajo = 3.12 trabajos ×&nbsp;$150 de ganancia por trabajo =&nbsp;$468&nbsp;al&nbsp;mes.</span><span class="v">$468</span></li>
             </ol>
-            <p class="lk-total"><span class="lk-about">Pierde unos</span><span class="lk-fig"><span class="lk-usd" data-o="total">$2,370<svg class="pen-ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M14 22C30 4 70 2 90 25S98 80 70 90 10 92 5 60 20 10 34 5"/></svg></span><span class="lk-per">al mes</span></span></p>
+            <p class="lk-total"><span class="lk-about">Pierde unos</span><span class="lk-fig"><span class="lk-usd pc" data-o="total">$2,370</span><span class="lk-per">al mes</span></span></p>
           </div>
           <p class="lk-empty" data-o="empty" hidden>Llene un grupo de casillas para ver su cálculo.</p>
           <p class="lk-note">Un cálculo con sus números. En la visita vamos a su negocio, revisamos sus registros y contamos los reales.</p>
@@ -417,7 +426,7 @@ html:not(.js) .lk-bar{display:none}
       <div class="close-act">
         <div class="arrow-to">
           <a class="btn btn-lg" href="tel:+13522260681"><svg class="ico-call" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8.4 2.9c-.4-.8-1.3-1.2-2.1-.9L4.2 2.7C3 3.1 2.3 4.3 2.5 5.6c1 7 7.8 14.3 15.1 15.6 1.3.2 2.5-.5 3-1.7l.7-2c.3-.8-.1-1.7-.8-2.1l-2.9-1.6c-.7-.4-1.6-.3-2.1.3l-1.1 1.2c-2.6-1.3-4.6-3.4-5.8-5.9l1.2-1.1c.6-.5.7-1.4.4-2.1z"/></svg>Llámenos</a>
-          <svg class="pen-arrow" viewBox="0 0 110 84" aria-hidden="true" data-draw><path pathLength="1" d="M98 17C100 42 80 55 16 55"/><path pathLength="1" d="M28 46L15 55 28 64"/></svg>
+          <svg class="pen-arrow" viewBox="0 0 110 84" aria-hidden="true" data-draw><path class="pen-go" pathLength="1" d="M98 17C98 18 98.6 21.2 98.1 23.1C97.7 25 96.6 27 95.4 28.6C94.2 30.2 92.6 31.6 91 32.8C89.4 34.1 87.6 35.1 85.8 36.1C84.1 37.1 82.2 37.9 80.4 38.7C78.5 39.6 76.7 40.3 74.8 41C72.9 41.8 70.9 42.5 69 43.2C67 43.9 65 44.6 63.1 45.2C61.2 45.9 59.3 46.5 57.3 47.1C55.4 47.7 53.3 48.3 51.3 48.8C49.3 49.3 47.4 49.8 45.3 50.2C43.3 50.7 41.2 51.1 39.2 51.4C37.2 51.8 35.3 52.1 33.3 52.4C31.3 52.7 29.1 53 27.1 53.3C25 53.6 23.1 53.8 21.1 54.1C19.1 54.4 16 54.9 15 55"/><path class="pen-go pen-barb" pathLength="1" d="M14.8 54.8Q20.4 51.4 24.9 46.6"/><path class="pen-go pen-barb" pathLength="1" d="M15.3 55.5Q20.4 57.7 24.7 61.2"/></svg>
         </div>
         <p class="c4-tel"><a class="cta-tel" href="tel:+13522260681">(352) 226-0681</a> <a class="u c4-sms" href="sms:+13522260681?&amp;body=Hola%2C%20vi%20su%20p%C3%A1gina%20web%20y%20me%20interesa%20la%20llamada%20sin%20costo.%20%C2%BFCu%C3%A1ndo%20podemos%20hablar%3F">O mándenos un mensaje</a></p>
       </div>
@@ -503,6 +512,7 @@ html:not(.js) .lk-bar{display:none}
   var smsAll = function (body) { $$('a[href^="sms:"]').forEach(function (a) { a.href = SMS + encodeURIComponent(body); }); };
   var HELLO = 'Hola, vi su página web y me interesa la llamada sin costo. ¿Cuándo podemos hablar?';
   var EX = {}, shown = null, firstRun = true, liveT = 0, deb = 0, rollT = 0, printed = false;
+  var tape = $('.lk-tape'); if (/[?&]prints\b/.test(location.search)) tape.classList.add('total-prints');   // switch total-prints (off by default)
   F.forEach(function (n) { EX[n] = inp(n).value; });   // the examples are the markup's own values, so the two can't drift
 
   // each box gets its own error line, right under it and tied to it with aria-describedby (a phone never hunts for it)
@@ -536,35 +546,43 @@ html:not(.js) .lk-bar{display:none}
     text = text.replace(/(^|[\s(])(\d{1,4}) (?=[A-Za-z\u00c0-\u00ff])/g, '$1$2\u00a0').replace(/([\u00d7\u00f7]) /g, '$1\u00a0');
     // Nov 25: a tape line. Name, sum and amount; a line that changed prints (the total rolls after it)
     var html = '<b>' + li.getAttribute('data-name') + '</b><span class="sum' + (value ? '' : ' off') + '">' + text + '</span>' + (value ? '<span class="v">' + value + '</span>' : '');
-    if (li._h === undefined) li._h = html; else if (li._h === html) return; else { li._h = html; printed = true; li.classList.remove('pr'); if (!still) { void li.offsetWidth; li.classList.add('pr'); } }
+    if (li._h === undefined) li._h = html; else if (li._h === html) return; else { li._h = html; printed = true; li.classList.remove('pr'); if (!still) { void li.offsetWidth; li.classList.add('pr'); clearTimeout(li._pr); li._pr = setTimeout(function () { li.classList.remove('pr'); }, 200); } }
     li.innerHTML = html;
   }
-  // job: cause and effect. The figure moves only because the owner changed a box. Nov 25: it starts where the last roll left it, and
-  // the page's one ring is drawn at his first change (there and still on arrival, none at $0)
-  var cur = null, rolling = 0, drew = false;
+  // job: cause and effect. The figure moves only because the owner changed a box. Nov 28 motion run (batch 12): it never shows a
+  // sum that isn't one. Default: each column that changed rolls once, the old digit out and the new one in (300 ms; up for more,
+  // down for less), with no stop at a wrong total. Switch total-prints: the new figure is in place under the lines' print cover.
+  // Then the ring: system.js draws the hand loop 4px off the new figure's ink (pencil, a .pc) 300 ms after it settles; presses in
+  // a row restart it. On arrival the ring is there and still
+  var cur = null, rolling = 0;
   function fit(el, n) { el.style.setProperty('--n', Math.max(6, n)); }
   function roll(el, to) {
-    var fmt = function (n) { return usd(Math.round(n / 10) * 10); };
-    var t = el.firstChild && el.firstChild.nodeType === 3 ? el.firstChild : el.insertBefore(document.createTextNode(''), el.firstChild);
-    var svg = el.querySelector('.pen-ring'), id = ++rolling, from = cur, first = !drew && from != null;
-    var end = function () {
-      var L = window.Lumora; fit(el, fmt(to).length); el.classList.toggle('zero', to === 0); svg.style.visibility = '';
-      if (L && L.ring) L.ring(svg);
-      if (first && to !== 0) { drew = true; if (!still) svg.classList.add('go'); }
-    };
-    if (from == null) { cur = to; t.nodeValue = fmt(to); fit(el, fmt(to).length); el.classList.toggle('zero', to === 0); return; }
-    if (from === to && !first) return;
-    if (to === 0) el.classList.add('zero');
-    if (still || from === to) { cur = to; t.nodeValue = fmt(to); end(); return; }
-    if (first) svg.style.visibility = 'hidden';
-    fit(el, Math.max(fmt(from).length, fmt(to).length));
-    var t0 = performance.now();
-    (function step(now) {
+    var fmt = function (n) { return usd(Math.round(n / 10) * 10); }, from = cur, id = ++rolling, L = window.Lumora;
+    var esc1 = function (c) { return c === ' ' ? '&nbsp;' : c; };
+    var done = function () {
       if (id !== rolling) return;
-      var k = Math.min(1, Math.max(0, (now - t0) / 500)), e = 1 - Math.pow(1 - k, 3);
-      cur = from + (to - from) * e; t.nodeValue = fmt(cur);
-      if (k < 1) requestAnimationFrame(step); else { cur = to; end(); }
-    })(t0);
+      el.textContent = fmt(to); fit(el, fmt(to).length); el.classList.toggle('zero', to === 0);
+      if (L && L.pencil) L.pencil(el.parentNode);
+      if (still || to === 0) { el.classList.remove('lk-wait'); return; }
+      el.style.setProperty('--pen-d', (el._penD || 600) + 'ms'); el.setAttribute('data-draw', '');
+      el.classList.remove('drawn'); void el.getBoundingClientRect(); el.classList.remove('lk-wait'); el.classList.add('drawn');
+    };
+    if (from == null) { cur = to; el.textContent = fmt(to); fit(el, fmt(to).length); el.classList.toggle('zero', to === 0); return; }
+    if (from === to) return;
+    cur = to; el.classList.add('lk-wait'); el.classList.remove('drawn');
+    if (to === 0) el.classList.add('zero');
+    if (still) { done(); return; }
+    var a = fmt(from), b = fmt(to), n = Math.max(a.length, b.length);
+    fit(el, n);
+    if (tape.classList.contains('total-prints')) el.innerHTML = '<span class="lk-pr"><i>' + b + '</i></span>';
+    else {
+      a = Array(n - a.length + 1).join(' ') + a; b = Array(n - b.length + 1).join(' ') + b;
+      var up = to > from, h = '';
+      for (var i = 0; i < n; i++) h += a[i] === b[i] ? esc1(b[i]) : '<span class="lk-dg' + (up ? '' : ' dn') + '">' +
+        (up ? '<i>' + esc1(a[i]) + '</i><i>' + esc1(b[i]) + '</i>' : '<i>' + esc1(b[i]) + '</i><i>' + esc1(a[i]) + '</i>') + '</span>';
+      el.innerHTML = h;
+    }
+    setTimeout(done, tape.classList.contains('total-prints') ? 190 : 310);
   }
 
   function calc() {
@@ -583,6 +601,7 @@ html:not(.js) .lk-bar{display:none}
     var ok = !err && parts.length > 0, bar = o('bar');
     var total = parts.reduce(function (a, b) { return a + b; }, 0), r10 = Math.round(total / 10) * 10;
     clearTimeout(rollT); printed = false;
+    var feed = $$('.lk-lines li, .lk-total, .lk-note', tape), was = feed.map(function (e) { return e.getBoundingClientRect().top; });
     o('result').hidden = !ok; o('empty').hidden = ok;
     bar.closest('.lk-bar').classList.toggle('bad', !!err);
     o('barl').textContent = err ? 'Revise:' : own ? 'Su cálculo' : 'Ejemplo';
@@ -606,15 +625,18 @@ html:not(.js) .lk-bar{display:none}
     else line('l-quotes', LEFT);
     if (calls !== null) line('l-calls', plain(v.rang) + ' sin contestar − ' + plain(v.back) + (v.back === 1 ? ' devuelta' : ' devueltas') + ' = ' + plain(notBack) + ' por semana × 52 ÷ 12 = ' + one(month) + ' al mes × ' + plain(v.book) + '% convertidas en trabajo = ' + plain(jobs) + (jobs === 1 ? ' trabajo' : ' trabajos') + ' × ' + cash(v.profit) + ' de ganancia por trabajo = ' + usd(calls) + ' al mes.', usd(calls));
     else line('l-calls', LEFT);
+    if (!still && !firstRun && Element.prototype.animate) feed.forEach(function (e, i) {
+      var d = e.getBoundingClientRect().top - was[i];
+      if (Math.abs(d) > .5 && e.getClientRects().length) e.animate([{ transform: 'translateY(' + -d + 'px)' }, { transform: 'translateY(0)' }], { duration: 120, easing: 'steps(2)' });
+    });
     var moved = !firstRun && r10 !== shown;
     shown = r10;
     // the owner judge, 2026-10-18: "Unos $1,540 al mes" in a dark band read like a monthly price; the bar names the loss, as the sheet does
     var show = function () {
       bar.textContent = 'Pierde unos ' + usd(r10) + ' al mes';
-      if (moved && !still) { bar.classList.remove('bump'); void bar.offsetWidth; bar.classList.add('bump'); }
       roll(o('total'), r10);
     };
-    if (firstRun || still || !printed) show(); else { if (r10 === 0) o('total').classList.add('zero'); rollT = setTimeout(show, 200); }   // the line prints first, 200 ms
+    if (firstRun || still || !printed) show(); else { if (r10 === 0) o('total').classList.add('zero'); rollT = setTimeout(show, tape.classList.contains('total-prints') ? 300 : 180); }   // the line prints first (180 ms); the total after it
     firstRun = false;
     smsAll(mine ? 'Hola, usé la calculadora de pérdidas de su página: me salen unos ' + usd(r10) + ' al mes. Me interesa la llamada sin costo. ¿Cuándo podemos hablar?' : HELLO);
     return 'Su cálculo: pierde unos ' + usd(r10) + ' al mes.';

@@ -7,6 +7,17 @@
   'use strict';
   var D = window.LUMORA_TRADES || {}, ORDER = window.LUMORA_ORDER || Object.keys(D);
   var root = document.documentElement; root.classList.add('js');
+  // batch 9 (ui-page-fade, Dec 4): html.shown turns on smooth scrolling (system.css, base) two frames after load, so a page opened
+  // at an anchor is already there when the fade shows it. Switch fade-150 (off by default): ?fade-150 sets the shorter page fade
+  // for the rest of the visit (sessionStorage; a private window without it just keeps the default)
+  try { if (/[?&]fade-150\b/.test(location.search)) sessionStorage.setItem('lumora.fade150', '1'); if (sessionStorage.getItem('lumora.fade150')) root.classList.add('fade-150'); } catch (e) {}
+  (function () { function shown() { requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.add('shown'); }); }); }
+    if (document.readyState === 'complete') shown(); else addEventListener('load', shown); })();
+  // review, Dec 5 (ui-states): the focus ring drawn on a text link's own ::after (system.css, a.u.u-one) holds only while the link
+  // sits on one line, so a focused link is marked when it does; one that wraps keeps the plain ring round each of its lines
+  (function () { function one(a) { if (a && a.matches && a.matches('a.u')) a.classList.toggle('u-one', a.getClientRects().length === 1); }
+    document.addEventListener('focusin', function (e) { one(e.target); });
+    addEventListener('resize', function () { one(document.activeElement); }); })();
   // Spanish pages (<html lang="es">; the Spanish Home first, 2026-10-10): each trade's es block in trades.js (sheets.json and
   // trades-src-es.json) replaces its words, while times, dates, figures and structure stay the English data's. tr() gives the
   // page's own words for what this file writes itself. EN keeps the English data for lint()'s Spanish checks.
@@ -50,6 +61,13 @@
   var fine = matchMedia('(hover: hover) and (pointer: fine)');
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  // Nov 28 motion run, batch 4: the pen marks' switch. data-pen on <html> lists what keeps the drawing and the clock it had before
+  // the run: "was" (every pen mark), or any of "was-ring", "was-under", "was-arrow", "was-loop" and "was-sheet" (the hero sheet's
+  // write-in, which is CSS keyed on <html>). For the marks drawn here any ancestor carrying it will do
+  var penWas = function (el, k) { return !!el.closest('[data-pen~="was"],[data-pen~="was-' + k + '"]'); };
+  // Nov 28 motion run, batch 5 (fitted Dec 4): ?still can't reach inside an <img>, so Cardino's perch file is asked for its own
+  // still frame (#still). Reduced motion is the file's own media query; a src that already names a switch (#v1) is left alone
+  if (qs.has('still')) $$('img.cardino').forEach(function (i) { var s = i.getAttribute('src') || ''; if (s.indexOf('#') < 0) i.setAttribute('src', s + '#still'); });
   // 2026-10-17 round 3 (judges): a line never starts with "·" and an address never ends a line on its bare house number (Water damage
   // ES at 375 opened a line with "· se revisan cada mañana"; "123 / Oak St." split in Plumbing's thread). Every word the system writes
   // passes through esc(), so the fix lives here once: the middle dot binds to the word before it with a no-break space, and a house
@@ -109,6 +127,11 @@
       var q = j / 48, a = 200 * Math.PI / 180 + q * 1.08 * 2 * Math.PI, k = 1 + .022 * Math.sin(2 * a + .7) - .045 * q;
       P.push([cx + rx * k * Math.cos(a), cy + ry * k * Math.sin(a)]);
     }
+    // Nov 28 motion run, batch 4: the same point list, drawn with PEN STROKE's pressure (PEN_RING: the landing thin at the upper
+    // left, the lift thin from before the end passes inside the start, so the overlap no longer reads as a doubled line). The first
+    // layer is the whole path, which is what check.py PEN_EDGE measures. data-pen "was-ring": the one even stroke, as before
+    if (!penWas(svg, 'ring')) { penStroke(svg, P, parseFloat(getComputedStyle(svg).strokeWidth) || 2.4, null, PEN_RING); return; }
+    while (svg.children.length > 1) svg.removeChild(svg.lastChild);
     var d = 'M' + f(P[0][0]) + ' ' + f(P[0][1]);
     for (var i = 0; i < P.length - 1; i++) {
       var a = P[i - 1] || P[i], b = P[i], c = P[i + 1], e = P[i + 2] || c;
@@ -116,14 +139,76 @@
     }
     var p = svg.querySelector('path') || svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
     p.setAttribute('pathLength', '1'); p.setAttribute('d', d);
+    ['class', 'style', 'stroke-width', 'data-pen-l'].forEach(function (k) { p.removeAttribute(k); });   // a page built with the layers in it
   }
   var RING_SVG = '<svg class="pen-ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M14 22C30 4 70 2 90 25S98 80 70 90 10 92 5 60 20 10 34 5"/></svg>';
   var UNDER_SVG = '<svg class="pen-under" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" data-draw><path pathLength="1" d="M2 6C28 2 60 9 98 4"/></svg>';
+  // Nov 28 motion run, batch 4 (pen-underline): the line in real pixels. It was the one S above stretched to every width, so two
+  // underlines on a page matched exactly and the stroke stretched with them. Three hands by the figure's width, each inside the
+  // same 10px box and never higher in it than the old line's top (y 4), so it stays as far under the figure, its comma and its
+  // descenders as before: under 130px one shallow bow that rises 1.5px to the right; 130 to 200px the old S flattened a third;
+  // over 200px nearly level, a 1px dip a third of the way along, then the last tenth lifts 1.5px up and right as the pen leaves.
+  // A little of each shape goes with the line's place on the page and its width (where the bow sags, how far the S swings: a and b,
+  // spread by the golden ratio so neighbours differ most), so two figures of one width, or a few px apart, are not one stamp.
+  // The markup stays UNDER_SVG (the picture with JS off); data-pen "was-under" keeps it as the picture
+  function under(svg) {
+    if (!svg || penWas(svg, 'under')) return;
+    var w = svg.clientWidth || svg.getBoundingClientRect().width; if (!w) return;
+    w = Math.round(w * 2) / 2; if (svg._uw === w && svg.querySelector('.pen-go')) return;
+    svg._uw = w;
+    var fw = w - 6, sp = w - 5, n = Math.max(12, Math.round(sp / 6)), P = [], i, t, u, x, y, k,
+      at = $$('.pen-under').indexOf(svg), r = function (v) { return v - Math.floor(v); }, a = r(at * .618 + fw * .0137), b = r(at * .382 + fw * .0211 + .3);
+    for (i = 0; i <= n; i++) {
+      t = i / n; u = 1 - t; x = t;
+      if (fw < 130) y = 6.3 - (1.5 + .5 * (a - .5)) * t + (.5 + .3 * b) * Math.pow(Math.sin(Math.PI * Math.pow(t, Math.log(.5) / Math.log(.28 + .24 * b))), 1.4);
+      else if (fw <= 200) { k = .78 + .34 * a; x = 3 * u * u * t * (.22 + .1 * b) + 3 * u * t * t * (.54 + .12 * a) + t * t * t;
+        y = u * u * u * 6 + 3 * u * u * t * (5.44 - 2.29 * k) + 3 * u * t * t * (4.8 + 2.8 * k) + t * t * t * 4; }
+      else y = 5.7 - .2 * t + (.8 + .4 * a) * Math.exp(-Math.pow((t - .26 - .14 * b) / .15, 2)) - (t > .86 ? 1.5 * Math.pow((t - .86) / .14, 2.4) : 0);
+      P.push([2.5 + sp * x, y]);
+    }
+    svg.setAttribute('viewBox', '0 0 ' + w + ' 10'); svg.removeAttribute('preserveAspectRatio');
+    penStroke(svg, P, parseFloat(getComputedStyle(svg).strokeWidth) || 2.6, null);
+  }
+  // Batch 4 (close-arrow): the pages carry the new arrow (one arc and two barbs, each a path.pen-go). data-pen "was-arrow" puts
+  // back the hook and its one-stroke head, which the old rules draw as before
+  var ARROW_WAS = '<path pathLength="1" d="M98 17C100 42 80 55 16 55"/><path pathLength="1" d="M28 46L15 55 28 64"/>';
+  function arrow(svg) { if (svg.querySelector('.pen-go') && penWas(svg, 'arrow')) svg.innerHTML = ARROW_WAS; }
+  // Batch 4, the builder for strokes drawn elsewhere: pen(scope). Any single-width stroke marked pen-go (a path with
+  // pathLength="1", in a page's own markup or another script's) takes PEN STROKE's pressure. The path is replaced by a g.pen-s
+  // that carries its classes (but pen-go), its style, its transform and its data- attributes, with the layers inside, each
+  // still a .pen-go, so whatever rule timed the stroke goes on timing every layer; a rule that picked the path by its place
+  // (nth-child) now picks the g, and a custom property set there reaches the layers. Class pen-barb on the path: a flick
+  // (PEN_FLICK). A stroke inside a .pen-under or a .pen-ring is left alone: under() and ring() redraw those marks whole
+  function pen(scope) {
+    $$('path.pen-go:not([data-pen-l])', scope).forEach(function (p) {
+      if (p.closest('.pen-under, .pen-ring, .pc-loop') || !p.getTotalLength) return;
+      var T = p.getTotalLength(), n = Math.max(6, Math.round(T / 3)), P = [], i, q, g;
+      if (!T) return;
+      for (i = 0; i <= n; i++) { q = p.getPointAtLength(T * i / n); P.push([q.x, q.y]); }
+      g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      // fill, line cap and line join too, where the path set them as attributes: an article's stroke has no stylesheet rule behind it
+      [].slice.call(p.attributes).forEach(function (a) { if (a.name === 'style' || a.name === 'transform' || a.name.indexOf('data-') === 0 || /^(fill|stroke-linecap|stroke-linejoin)$/.test(a.name)) g.setAttribute(a.name, a.value); });
+      g.setAttribute('class', ((p.getAttribute('class') || '').replace(/\bpen-go\b/, '') + ' pen-s').replace(/\s+/g, ' ').trim());
+      penStroke(g, P, parseFloat(getComputedStyle(p).strokeWidth) || 2, p.getAttribute('stroke'), p.classList.contains('pen-barb') ? PEN_FLICK : PEN);
+      p.parentNode.replaceChild(g, p);
+    });
+  }
+  // an underline that is hidden when the page is fitted (a stop's other state, a tab) is fitted when it comes into view
+  var underIO = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) under(x.target); }); }) : null;
+  function penFit(scope) {
+    $$('.pen-arrow', scope).forEach(arrow);
+    $$('.pen-under', scope).forEach(function (s) { under(s); if (underIO && !s._uio) { s._uio = 1; underIO.observe(s); } });
+    pen(scope);
+  }
+  var penBusy = 0;                     // batch 4: one underline at a time on a page with several. When the pen is next free
   function draw(el, delay) {          // job: one-time focus. (Re)start a pen stroke.
     if (!el) return; el.classList.remove('drawn');
+    if (el.classList.contains('pen-under')) under(el);   // one that was hidden when the page was fitted
     if (still) { el.classList.add('drawn'); return; }
     void el.getBoundingClientRect();
-    setTimeout(function () { el.classList.add('drawn'); }, delay || 0);
+    var now = performance.now(), at = now + (delay || 0);
+    if (el.classList.contains('pen-under') && !penWas(el, 'under')) { at = Math.max(at, penBusy); penBusy = at + 530; }   // its 150 ms wait, its 260 ms stroke, 120 ms of rest
+    setTimeout(function () { el.classList.add('drawn'); }, at - now);
   }
   function rollTo(el, from, to, fmt) { // job: cause and effect. A number moves only when the owner's own choice changed it.
     if (!el) return;
@@ -133,7 +218,7 @@
     (function step(now) { var k = Math.min(1, (now - t0) / 500), e = 1 - Math.pow(1 - k, 3);
       el.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); })(t0);
   }
-  L.ring = ring; L.draw = draw;
+  L.ring = ring; L.draw = draw; L.under = under; L.pen = pen;
 
   /* ================================================================ the figures roll (alive build 2026-10-24) */
   // Franco's pick digits-roll (alive round item 7, Oct 23: "a little more alive", calm). When the owner picks another sample
@@ -199,7 +284,7 @@
     sheet.classList.add('nf-roll');
     nf._after = function () {
       sheet.classList.remove('nf-roll'); ring(svg);
-      var p = svg.querySelector('path'); if (p) { p.style.animation = 'none'; void p.getBoundingClientRect(); p.style.animation = ''; }
+      var ps = $$('path', svg); ps.forEach(function (p) { p.style.animation = 'none'; }); void svg.getBoundingClientRect(); ps.forEach(function (p) { p.style.animation = ''; });   // every layer of the stroke, on one clock
     };
   }
   function rollFigures(was) {
@@ -220,6 +305,54 @@
   // 2026-10-17 (Franco's iPhone: "$399 a month reads like not what we're losing"): a figure that stands alone says it is a loss,
   // "Losing $399 a month" / "Pierde $399 al mes" (per 'yr': a year / al año). Home types or binds the same words
   L.losing = function (n, per) { return tr('Losing ', 'Se pierden ') + money(n) + ' ' + (per === 'yr' ? tr('a year', 'al año') : tr('a month', 'al mes')); };
+
+  /* ================================================================ PEN STROKE (pen-go): the one block every drawn pen mark takes its stroke from */
+  // Nov 28 motion run, test T3 (DIRECTION 2.1). A pen lands thin, runs at full width and lifts thin: half width where it touches
+  // down, full by 8% of the length, full through the body, a third at the lift. The pressure is stacked strokes of one path, each
+  // layer a piece of it at its own width (PEN: share of the width, from, to), all drawn on one clock by stroke-dashoffset: system.css
+  // pen-go moves each layer's dash from --pen-from to --pen-to, so every layer's tip is the same point of the path at every frame and
+  // a layer that starts later simply isn't there until the tip reaches it. Nothing is masked or clipped, so where a stroke passes
+  // itself (a loop's close) the end can never show early. Never wider than sw anywhere. With no motion the layers are plain strokes.
+  //   penStroke(box, P, sw, ink[, layers])   P: the stroke's points in the svg's own px, in drawing order; returns its length.
+  //                                          box: the svg, or a g when the mark has several strokes; ink: a colour, or null to inherit
+  //   penTime(px)                            a closed mark's time: 600 ms round 130px of words, 480 to 680
+  // Batch 4 (pen-marks) made this the builder for every pen mark. ring(), under() and pen() above call it; each kind's time and
+  // pace are system.css custom properties on the mark (--pen-d, --pen-ease, --pen-lead: .pen-ring 560 ms, .pen-under 260 ms,
+  // .pen-arrow 360 ms then its two barbs, 80 ms each). The first layer is always the whole path at its thinnest, so a check
+  // that reads a mark's first path (PEN_EDGE, the close's arrow) still measures the whole mark. Each layer carries data-pen-l.
+  //   PEN_RING   a closed mark that passes its own start (the ring: 1.08 turns): the lift starts at 88%, before the overlap,
+  //              so where the end runs beside the start the two together are about one stroke wide
+  //   PEN_FLICK  a barb: lands at full width at the tip and thins out as it leaves
+  var PEN = [[.34, 0, 1], [.5, 0, .975], [.68, .027, .955], [.84, .054, .937], [1, .08, .92]];
+  var PEN_RING = [[.34, 0, 1], [.5, 0, .97], [.68, .027, .94], [.84, .054, .91], [1, .08, .88]];
+  var PEN_FLICK = [[.4, 0, 1], [.7, 0, .78], [1, 0, .55]];
+  function penStroke(svg, P, sw, ink, layers) {
+    var NS = 'http://www.w3.org/2000/svg', C = [0], f = function (v) { return v.toFixed(2); }, i, T;
+    for (i = 1; i < P.length; i++) C.push(C[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    T = C[P.length - 1]; layers = layers || PEN;
+    var at = function (s) { var j = 1; while (j < P.length - 1 && C[j] < s) j++; var u = (s - C[j - 1]) / ((C[j] - C[j - 1]) || 1);
+      return [P[j - 1][0] + (P[j][0] - P[j - 1][0]) * u, P[j - 1][1] + (P[j][1] - P[j - 1][1]) * u]; };
+    layers.forEach(function (ly, n) {
+      var a = ly[1] * T, z = ly[2] * T, Q = [at(a)], p = svg.children[n] || svg.appendChild(document.createElementNS(NS, 'path')), d;
+      for (i = 0; i < P.length; i++) if (C[i] > a + .6 && C[i] < z - .6) Q.push(P[i]);
+      Q.push(at(z)); d = 'M' + f(Q[0][0]) + ' ' + f(Q[0][1]);
+      for (i = 0; i < Q.length - 1; i++) {   // Catmull-Rom to cubic Bezier, as ring() and pencil_paths.py
+        var p0 = Q[i - 1] || Q[i], p1 = Q[i], p2 = Q[i + 1], p3 = Q[i + 2] || p2;
+        d += 'C' + f(p1[0] + (p2[0] - p0[0]) / 6) + ' ' + f(p1[1] + (p2[1] - p0[1]) / 6) + ' ' + f(p2[0] - (p3[0] - p1[0]) / 6) + ' ' +
+          f(p2[1] - (p3[1] - p1[1]) / 6) + ' ' + f(p2[0]) + ' ' + f(p2[1]);
+      }
+      // pathLength: the layer's own share of the stroke, so one dash unit is the whole stroke's length on every layer
+      p.setAttribute('class', 'pen-go'); p.setAttribute('d', d); p.setAttribute('pathLength', (ly[2] - ly[1]).toFixed(4));
+      if (ink) p.setAttribute('stroke', ink); else p.removeAttribute('stroke');
+      p.setAttribute('stroke-width', +(sw * ly[0]).toFixed(2)); p.setAttribute('data-pen-l', '');
+      p.style.setProperty('--pen-from', (1.05 + ly[1]).toFixed(4)); p.style.setProperty('--pen-to', (.05 + ly[1]).toFixed(4));
+    });
+    while (svg.children.length > layers.length) svg.removeChild(svg.lastChild);
+    return T;
+  }
+  function penTime(px) { return Math.round(Math.max(480, Math.min(680, 600 + 1.4 * (px - 130)))); }
+  L.penStroke = penStroke; L.penTime = penTime;
+  /* ================================================================ end of PEN STROKE */
 
   /* ================================================================ the pencil */
   // 2026-10-17 polish (Franco's list item 4: every pencil mark 3 to 4.5px off what it holds, never crowding its neighbours; the
@@ -245,14 +378,20 @@
     pcCtx.font = font(fs * S); pcCtx.textBaseline = 'alphabetic'; pcCtx.fillStyle = '#000';
     if ('letterSpacing' in pcCtx) pcCtx.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : parseFloat(cs.letterSpacing) * S + 'px';
     pcCtx.clearRect(0, 0, c.width, c.height); pcCtx.fillText(txt, pad, by);
-    var d = pcCtx.getImageData(0, 0, c.width, c.height).data, W = c.width, H = c.height, t = H, b = -1, l = W, r = -1, x, y;
-    for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 24) { if (y < t) t = y; if (y > b) b = y; if (x < l) l = x; if (x > r) r = x; }
-    return (pcInk[key] = b < 0 ? null : { asc: (by - t) / S, desc: (b + 1 - by) / S, l: (l - pad) / S, r: (r + 1 - pad) / S, adv: m.width, fa: m.fontBoundingBoxAscent });
+    var d = pcCtx.getImageData(0, 0, c.width, c.height).data, W = c.width, H = c.height, t = H, b = -1, l = W, r = -1, x, y, ct = [], cb = [], sky = [], j;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 24) { if (y < t) t = y; if (y > b) b = y; if (x < l) l = x; if (x > r) r = x; if (ct[x] === undefined) ct[x] = y; cb[x] = y; }
+    for (x = l; x <= r; x += S) {        // the skyline: [x, ink above the baseline, ink below it] for each px across that has ink (Nov 28, the bowed loop)
+      var tt = H, bb = -1; for (j = x; j < x + S && j <= r; j++) if (ct[j] !== undefined) { tt = Math.min(tt, ct[j]); bb = Math.max(bb, cb[j]); }
+      if (bb >= 0) sky.push([(x + S / 2 - pad) / S, (by - tt) / S, (bb + 1 - by) / S]);
+    }
+    return (pcInk[key] = b < 0 ? null : { asc: (by - t) / S, desc: (b + 1 - by) / S, l: (l - pad) / S, r: (r + 1 - pad) / S, adv: m.width, fa: m.fontBoundingBoxAscent, sky: sky });
   }
   function pcInkBox(e) {               // the words' ink, in the .pc's own px; null for a pill, a box or more than one line
     var er = e.getBoundingClientRect(); if (!er.width || !er.height) return null;
-    var sx = e.offsetWidth ? e.offsetWidth / er.width : 1; if (Math.abs(sx - 1) < .05) sx = 1;   // offsetWidth is a whole px: only a real transform scales
-    var sy = sx, k = { t: 1e9, b: -1e9, l: 1e9, r: -1e9 }, tops = [], w, n;
+    // offsetWidth and offsetHeight are whole px: only a real transform scales. The longer side is compared (Nov 28: a figure 6.47px
+    // wide read as a picture scaled to 93%)
+    var sx = e.offsetHeight > e.offsetWidth ? e.offsetHeight / er.height : e.offsetWidth ? e.offsetWidth / er.width : 1; if (Math.abs(sx - 1) < .05) sx = 1;
+    var sy = sx, k = { t: 1e9, b: -1e9, l: 1e9, r: -1e9, sky: [] }, tops = [], w, n;
     if ($$('*', e).some(function (c) { var s = getComputedStyle(c); return c.getClientRects().length && (!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(s.backgroundColor) || parseFloat(s.borderTopWidth) > 0 || s.boxShadow !== 'none'); })) return null;
     w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     while ((n = w.nextNode())) {
@@ -267,9 +406,11 @@
       tops.push(q.top);
       k.t = Math.min(k.t, base - g.asc); k.b = Math.max(k.b, base + g.desc);
       k.l = Math.min(k.l, same ? q.left + g.l : q.left); k.r = Math.max(k.r, same ? q.left + g.r : q.right);
+      // the skyline, stretched to the line's real width (tabular figures stand a little apart from the canvas's own)
+      if (same && k.sky) g.sky.forEach(function (c) { k.sky.push([(q.left + c[0] * q.width / g.adv - er.left) * sx, (base - c[1] - er.top) * sy, (base + c[2] - er.top) * sy]); }); else k.sky = null;
     }
     if (k.t > k.b || Math.max.apply(null, tops) - Math.min.apply(null, tops) > (parseFloat(getComputedStyle(e).fontSize) || 16) * .9) return null;
-    return { t: (k.t - er.top) * sy, b: (k.b - er.top) * sy, l: (k.l - er.left) * sx, r: (k.r - er.left) * sx, w: er.width * sx, h: er.height * sy };
+    return { t: (k.t - er.top) * sy, b: (k.b - er.top) * sy, l: (k.l - er.left) * sx, r: (k.r - er.left) * sx, w: er.width * sx, h: er.height * sy, sky: k.sky };
   }
   function pcLoop(cx, cy, L, rx, b) {  // round ends (superellipse halves, n 2.5), a straight run between them; points even along it
     var B = [], C = [0], P = [], i, T, se = function (v) { return (v < 0 ? -1 : 1) * Math.pow(Math.abs(v), 2 / 2.5); };
@@ -289,11 +430,49 @@
     }
     return P;
   }
-  function pcAir(P, R, half) {         // the closest the stroke's inner edge comes to the ink box
-    var m = 1e9, i, j;
+  // Nov 28 motion run, test T3: the loop as a hand makes it (the old one above read as a pill button's outline: dead-straight
+  // runs, matched ends, the end tucked inside the start). Same start (34 degrees above the right end's middle), same way round,
+  // level. The top run bows up and the bottom run sags, 1 to 1.5px (less round a figure or two), their peaks off centre (45% and
+  // 60% of the run from the left): away from the words. The right end, where the pen starts, is a rounder turn and the left a tighter
+  // one; both are narrower than the old ends, so the loop is never wider than it was (a ring in a spreadsheet cell stays in its
+  // cell). The close: the pen lands 2.2px inside the loop's line and eases out onto it down the right end, so when it comes back
+  // along the top it passes outside its own start and runs on, thinning, for 8% of the way round or 45% of the way down the right
+  // end, whichever is shorter. An ancestor with data-pen="was" keeps the old loop.
+  function penLoop(cx, cy, L, b, ins) {
+    var rr = b * PL.rr, rl = b * PL.rl, run = 2 * L, M = Math.max(12, Math.round(run / 4)), B = [], C = [0], P = [], i, T,
+      small = Math.min(1, run / 40), up = Math.min(1.5, .9 + run / 180) * small, dn = up,   // small: a ring round a figure or two is a plain oval
+      se = function (v, n) { return (v < 0 ? -1 : 1) * Math.pow(Math.abs(v), 2 / n); },
+      arch = function (t, peak) { return Math.pow(Math.sin(Math.PI * Math.pow(t, Math.log(.5) / Math.log(peak))), 1.5); };
+    for (i = 0; i <= 45; i++) { var p = (-90 + i * 4) * Math.PI / 180; B.push([L + rr * se(Math.cos(p), PL.nr), b * se(Math.sin(p), PL.nr)]); }
+    for (i = 1; i < M; i++) B.push([L - run * i / M, b + dn * arch(1 - i / M, .6)]);
+    for (i = 0; i <= 45; i++) {          // the left end: fuller above its middle, so the turn back along the top is the tight one
+      var o = (90 + i * 4) * Math.PI / 180, y = se(Math.sin(o), PL.nl);
+      B.push([-L + rl * (se(Math.cos(o), PL.nl) - (y < 0 ? PL.lean * small * y * y * (1 - y * y) : 0)), b * y]);
+    }
+    for (i = 1; i < M; i++) B.push([-L + run * i / M, -b - up * arch(i / M, .45)]);
+    for (i = 1; i <= B.length; i++) C.push(C[i - 1] + Math.hypot(B[i % B.length][0] - B[i - 1][0], B[i % B.length][1] - B[i - 1][1]));
+    T = C[B.length];
+    var at = function (s) { s = ((s % T) + T) % T; var j = 1; while (C[j] < s) j++; var u = (s - C[j - 1]) / (C[j] - C[j - 1]), a = B[j - 1], z = B[j % B.length];
+      return [a[0] + (z[0] - a[0]) * u, a[1] + (z[1] - a[1]) * u]; };
+    var s0 = C[14], arc = C[45] - s0, tail = Math.min(PL.past * T, PL.stop * arc), S = T + tail, ease = PL.ease * arc, lead = PL.wide * tail,
+      N = Math.max(96, Math.round(S / 3));
+    for (i = 0; i <= N; i++) {
+      var d = S * i / N, s = s0 + d, v = d - T, xy = at(s), q = at(s + .5), w = at(s - .5), tx = q[0] - w[0], ty = q[1] - w[1], tl = Math.hypot(tx, ty) || 1,
+        g = d < ease ? -ins * Math.pow(1 - d / ease, 2) : v < -lead ? 0 : PL.end * Math.pow((v + lead) / (lead + tail), 2);   // inside (-) or outside (+) the loop's own line
+      P.push([cx + xy[0] + g * ty / tl, cy + xy[1] - g * tx / tl]);
+    }
+    P.w = Math.ceil(N * ease / S);     // the landing: the points that sit inside the loop's line
+    return P;
+  }
+  var PL = { rr: .76, rl: .62, nr: 2, nl: 2.15, lean: .6, past: .08, stop: .45, ease: .7, wide: 1.4, in: 2.2, end: .8 };
+  function pcAir(P, R, half, sky) {    // the closest the stroke's inner edge comes to the ink box
+    // sky: against the words' skyline (the bowed loop), not their box. Each px of it is counted 2px wide, since a letter can
+    // stand a little off where the canvas drew it (tabular figures, a scaled picture)
+    var m = 1e9, i, j, c;
     for (i = 0; i < P.length - 1; i++) for (j = 0; j < 8; j++) {
       var x = P[i][0] + (P[i + 1][0] - P[i][0]) * j / 8, y = P[i][1] + (P[i + 1][1] - P[i][1]) * j / 8;
-      m = Math.min(m, Math.hypot(Math.max(R.l - x, 0, x - R.r), Math.max(R.t - y, 0, y - R.b)) - half);
+      if (sky) for (c = 0; c < sky.length; c++) m = Math.min(m, Math.hypot(Math.max(Math.abs(x - sky[c][0]) - 1, 0), Math.max(sky[c][1] - y, 0, y - sky[c][2])) - half);
+      else m = Math.min(m, Math.hypot(Math.max(R.l - x, 0, x - R.r), Math.max(R.t - y, 0, y - R.b)) - half);
     }
     return m;
   }
@@ -301,31 +480,84 @@
     if (!e.getClientRects().length) return;
     var A = getComputedStyle(e, '::after'); if (A.content === 'none' || A.display === 'none') return;
     if (!e.hasAttribute('data-fit')) { e._pcInk = A.borderTopColor; e._pcW = parseFloat(A.borderTopWidth) || 2; }
-    var k = pcInkBox(e); if (!k) { e.removeAttribute('data-fit'); if (e._pcSvg) e._pcSvg.remove(); return; }
-    var sw = e._pcW, half = sw / 2, cx = (k.l + k.r) / 2, cy = (k.t + k.b) / 2, hw = (k.r - k.l) / 2, hh = (k.b - k.t) / 2;
-    var b = (hh + PC_AIR + half) / (1 - .012), P, pass, m;
+    var AIR = +e.getAttribute('data-pc-air') || PC_AIR;   // data-pc-air: a figure that needs more room (the Loss calculator's total, batch 12; not data-air, which check.py's pencil_air uses to tag the rings it measures)
+    var k = pcInkBox(e), sw = e._pcW, half = sw / 2, was = penWas(e, 'loop'), P, B;
+    // a CSS ring round a box or a block on a paper (the WDO form's box B, the water file's two Missing rows): the same rounded box
+    // as a path in the pen's hand, so it can be drawn (batch 3, Dec 4). Anywhere else such a ring keeps its CSS loop
+    if (!k) {
+      B = !was && e.closest('.pl-docs, .ix-papers') && penBox(e, A);
+      if (!B) { e.removeAttribute('data-fit'); if (e._pcSvg) e._pcSvg.remove(); return; }
+      P = B;
+    } else {
+    var cx = (k.l + k.r) / 2, cy = (k.t + k.b) / 2, hw = (k.r - k.l) / 2, hh = (k.b - k.t) / 2;
+    var sky = was || hw < 19 ? null : k.sky,   // round a figure or two (a plain oval, hardly bowed) the box is the steadier measure
+       b = was ? (hh + AIR + half) / (1 - .012) : hh + AIR + half, ins = PL.in, pass, m;
     // the ends start 1px past the words: a corner letter (the M of "Missed call") measured up to 1px closer than the top on some widths
-    for (pass = 0; pass < 4; pass++) { P = pcLoop(cx, cy, hw + 1, b * .8, b); m = pcAir(P, k, half); if (m >= PC_AIR - .02) break; b += PC_AIR - m; }
+    if (was) for (pass = 0; pass < 4; pass++) { P = pcLoop(cx, cy, hw + 1, b * .8, b); m = pcAir(P, k, half); if (m >= AIR - .02) break; b += AIR - m; }
+    // the new loop is set so its closest point is 4px off the ink itself (the skyline: a bowed run would stand off too far from the
+    // box). Where the landing, inside the line, would come nearer than that to a tall last letter, it lands less far inside
+    else {
+      for (pass = 0; pass < 6; pass++) { P = penLoop(cx, cy, hw + 1, b, 0); m = pcAir(P, k, half, sky); if (sky ? Math.abs(AIR - m) < .03 : m >= AIR - .02) break; b += AIR - m; }
+      for (pass = 0; pass < 5 && ins > 0; pass++) { P = penLoop(cx, cy, hw + 1, b, ins); m = pcAir(P.slice(0, P.w + 1), k, half, sky); if (m >= AIR - .08) break; ins = pass < 4 ? Math.max(0, ins - 1.3 * (AIR - m)) : 0; }
+      if (!ins) P = penLoop(cx, cy, hw + 1, b, 0);
+    }
+    }
     var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, i;
     P.forEach(function (p) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
     x0 -= half + 1; y0 -= half + 1; x1 += half + 1; y1 += half + 1;
-    var f = function (v) { return v.toFixed(1); }, d = 'M' + f(P[0][0] - x0) + ' ' + f(P[0][1] - y0);
-    for (i = 0; i < P.length - 1; i++) {   // Catmull-Rom to cubic Bezier, as ring() and pencil_paths.py
-      var p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
-      d += 'C' + f(p1[0] + (p2[0] - p0[0]) / 6 - x0) + ' ' + f(p1[1] + (p2[1] - p0[1]) / 6 - y0) + ' ' + f(p2[0] - (p3[0] - p1[0]) / 6 - x0) + ' ' +
-        f(p2[1] - (p3[1] - p1[1]) / 6 - y0) + ' ' + f(p2[0] - x0) + ' ' + f(p2[1] - y0);
-    }
+    var f = function (v) { return v.toFixed(1); };
     // an inline SVG, drawn at its exact sub-pixel place (an SVG background image was snapped to whole px and sat up to .5px off)
     var NS = 'http://www.w3.org/2000/svg', s = e._pcSvg;
     if (!s || s.parentNode !== e) {
       s = e._pcSvg = document.createElementNS(NS, 'svg'); s.setAttribute('class', 'pc-loop'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false');
-      s.appendChild(document.createElementNS(NS, 'path')); e.appendChild(s);
+      e.appendChild(s);
     }
     s.setAttribute('viewBox', '0 0 ' + f(x1 - x0) + ' ' + f(y1 - y0));
     s.style.cssText = 'left:' + f(x0) + 'px;top:' + f(y0) + 'px;width:' + f(x1 - x0) + 'px;height:' + f(y1 - y0) + 'px';
-    s.firstChild.setAttribute('d', d); s.firstChild.setAttribute('pathLength', '1');
-    s.firstChild.setAttribute('stroke', e._pcInk); s.firstChild.setAttribute('stroke-width', sw);
+    // the stroke: PEN STROKE's pressure layers (the old loop keeps its one even stroke); its time goes with the words' length
+    penStroke(s, P.map(function (p) { return [p[0] - x0, p[1] - y0]; }), sw, e._pcInk, was ? [[1, 0, 1]] : PEN);
+    e._penD = penTime(B ? B.w : 2 * hw);
     e.setAttribute('data-fit', '');
+  }
+  // the rounded box of a CSS ring (its ::after: insets, border width, corner radii) traced as the pen goes round it: from the upper
+  // right corner, down the right side, left along the bottom, up the left side, back along the top and past its start, the same way
+  // round as penLoop. The top bows up and the bottom sags up to 1.2px (peaks at 45% and 60%), so the box only gains air; the pen
+  // lands 1.5px inside the line and eases onto it, and the end passes outside its own start, thinning. P.w: the box's width (penTime)
+  function penBox(e, A) {
+    var n = function (v) { return parseFloat(v) || 0; }, bw = n(A.borderTopWidth) || 2, W = e.offsetWidth, H = e.offsetHeight, i;
+    if (!W || !H) return null;
+    var x0 = n(A.left) + bw / 2, y0 = n(A.top) + bw / 2, x1 = W - n(A.right) - bw / 2, y1 = H - n(A.bottom) - bw / 2, bx = x1 - x0, by = y1 - y0;
+    var rad = function (v) { var p = String(v).split(' '), g = function (s, L) { return /%$/.test(s) ? n(s) * (L + bw) / 100 : n(s); };
+      return [Math.max(1, Math.min(bx / 2, g(p[0], bx) - bw / 2)), Math.max(1, Math.min(by / 2, g(p[1] || p[0], by) - bw / 2))]; };
+    var tr = rad(A.borderTopRightRadius), br = rad(A.borderBottomRightRadius), bl = rad(A.borderBottomLeftRadius), tl = rad(A.borderTopLeftRadius);
+    var up = Math.min(1.2, .5 + bx / 300), Q = [], C = [0], P = [], T, M,
+      arch = function (t, peak) { return Math.pow(Math.sin(Math.PI * Math.pow(t, Math.log(.5) / Math.log(peak))), 1.5); },
+      arc = function (cx, cy, r, a0) { for (var j = 1; j <= 12; j++) { var t = (a0 + j * 7.5) * Math.PI / 180; Q.push([cx + r[0] * Math.cos(t), cy + r[1] * Math.sin(t)]); } },
+      run = function (ax, ay, zx, zy, bow, peak, sx, sy) { M = Math.max(6, Math.round(Math.hypot(zx - ax, zy - ay) / 4));
+        for (var j = 1; j < M; j++) { var u = j / M, a = bow * arch(sx < 0 ? 1 - u : u, peak); Q.push([ax + (zx - ax) * u, ay + (zy - ay) * u + sy * a]); } };
+    Q.push([x1 - tr[0] + tr[0] * Math.cos(-Math.PI / 4), y0 + tr[1] - tr[1] * Math.sin(Math.PI / 4)]);   // the start: halfway round the upper right corner
+    for (i = 1; i <= 6; i++) { var t0 = (-45 + i * 7.5) * Math.PI / 180; Q.push([x1 - tr[0] + tr[0] * Math.cos(t0), y0 + tr[1] + tr[1] * Math.sin(t0)]); }
+    run(x1, y0 + tr[1], x1, y1 - br[1], 0, .5, 1, 0);
+    Q.push([x1, y1 - br[1]]); arc(x1 - br[0], y1 - br[1], br, 0);
+    run(x1 - br[0], y1, x0 + bl[0], y1, up, .6, -1, 1);
+    arc(x0 + bl[0], y1 - bl[1], bl, 90);
+    run(x0, y1 - bl[1], x0, y0 + tl[1], 0, .5, 1, 0);
+    arc(x0 + tl[0], y0 + tl[1], tl, 180);
+    run(x0 + tl[0], y0, x1 - tr[0], y0, up, .45, 1, -1);
+    for (i = 0; i < 6; i++) { var t1 = (-90 + i * 7.5) * Math.PI / 180; Q.push([x1 - tr[0] + tr[0] * Math.cos(t1), y0 + tr[1] + tr[1] * Math.sin(t1)]); }
+    for (i = 1; i <= Q.length; i++) C.push(C[i - 1] + Math.hypot(Q[i % Q.length][0] - Q[i - 1][0], Q[i % Q.length][1] - Q[i - 1][1]));
+    T = C[Q.length];
+    var at = function (s) { s = ((s % T) + T) % T; var j = 1; while (C[j] < s) j++; var u = (s - C[j - 1]) / (C[j] - C[j - 1]), a = Q[j - 1], z = Q[j % Q.length];
+      return [a[0] + (z[0] - a[0]) * u, a[1] + (z[1] - a[1]) * u]; };
+    var side = by - tr[1] - br[1] + 8, tail = Math.min(PL.past * T, PL.stop * side), S = T + tail, ease = Math.min(PL.ease * side, 24), lead = PL.wide * tail,
+      N = Math.max(96, Math.round(S / 3));
+    for (i = 0; i <= N; i++) {
+      var d = S * i / N, v = d - T, xy = at(d), q = at(d + .5), w = at(d - .5), tx = q[0] - w[0], ty = q[1] - w[1], tl2 = Math.hypot(tx, ty) || 1,
+        g = d < ease ? -1.5 * Math.pow(1 - d / ease, 2) : v < -lead ? 0 : PL.end * Math.pow((v + lead) / (lead + tail), 2);
+      P.push([xy[0] + g * ty / tl2, xy[1] - g * tx / tl2]);
+    }
+    P.w = bx;
+    return P;
   }
   // a ring that turns up later (a Before layer, a tab, a stop drawn for another trade) is fitted when it comes into view
   var pcIO = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) fitRing(x.target); }); }) : null;
@@ -334,6 +566,142 @@
     $$('.pc', scope || document).forEach(function (e) { if (pcIO && !e._pcSeen) { e._pcSeen = 1; pcIO.observe(e); } fitRing(e); });
   }
   L.pencil = pencil;
+  // Nov 28 motion run, test T3 (DIRECTION 2.5): when a paper's one-time pen mark starts (.pc[data-draw]). Its whole figure is
+  // between the sticky header and the phone's call bar (a figure taller than that space: the paper that carries the mark), and
+  // the page has been still for 350 ms. Then .drawn, and the CSS runs the rest on one clock (trade-page.css: the lead, the stroke,
+  // the flag). A reader who rests with the marked line in view and the paper's top already scrolled off, or with the paper
+  // filling 60% of that space, is looking at it too, so it starts (the flag on the other paper must never stay hidden from
+  // someone reading it). A reader who scrolls past the line gets the finished mark at once (.pen-now). It never replays, and
+  // with two such figures on one tall screen the upper one plays first.
+  // Batch 3 (trade-papers, Dec 4): on a paper pair the part that finishes the story is the window with the flag, so on a phone,
+  // where the pair is taller than the space, that window has to be whole on screen (or its top already read past). The flag is
+  // the app's own message bar now (paperFold); the pair's clock runs a step longer, so a second figure waits for the bar too.
+  function penOnce() {
+    var todo = $$('.pc[data-draw]:not(.drawn)'), idle = false, free = 0, timer;
+    if (still || !todo.length) return;
+    todo.forEach(function (e) { var pd = e.closest('.pl-docs'); if (pd) { paperTicks(pd); paperFold(pd, true); } });
+    function look() {
+      var hd = $('.hdr'), bar = $('.callbar'), top = hd ? Math.max(0, hd.getBoundingClientRect().bottom) : 0,
+        bot = bar && bar.getClientRects().length ? bar.getBoundingClientRect().top : innerHeight;
+      todo = todo.filter(function (e) {
+        var fig = e.closest('figure') || e, r = fig.getBoundingClientRect(), q = e.getBoundingClientRect(), pd = e.closest('.pl-docs'), paper = e, ms = e._penD || 600,
+          fw = pd && $('.pl-flag', pd);
+        if (!q.height) return true;
+        if (q.bottom < top) { e.classList.add('drawn', 'pen-now'); if (pd) paperFold(pd, false); return false; }
+        if (!idle || performance.now() < free || q.top < top || q.bottom > bot) return true;
+        if (pd && r.height > bot - top) { paper = fw ? fw : e; while (paper.parentNode !== pd) paper = paper.parentNode; r = paper.getBoundingClientRect(); }
+        if (pd ? r.top >= top - 1 && r.bottom > bot + 1 && (r.height <= bot - top || bot - r.top < .6 * (bot - top))
+          : r.top >= top && r.bottom > bot + 1 && bot - r.top < .6 * (bot - top)) return true;   // still coming up from below
+        fig.style.setProperty('--pen-d', ms + 'ms'); e.classList.add('drawn');
+        free = performance.now() + (parseFloat(getComputedStyle(e).getPropertyValue('--pen-lead')) || 150) + ms + (pd ? 1020 : 500);
+        setTimeout(look, free - performance.now() + 30);
+        return false;
+      });
+      if (!todo.length) { removeEventListener('scroll', move); removeEventListener('resize', move); }
+    }
+    function move() { idle = false; look(); clearTimeout(timer); timer = setTimeout(function () { idle = true; look(); }, 350); }
+    addEventListener('scroll', move, { passive: true }); addEventListener('resize', move); move();
+  }
+  // Batch 3 (trade-papers, Dec 4): read, caught, flagged. The flag comes the way an app's message bar does: down from behind the
+  // window's title bar, pushing the document down by its own height. Before the play the window is drawn at its height without
+  // the flag (no empty band; on a phone the figure keeps its final height and the window's last 40 to 60px are desk). Everything
+  // under the title bar goes into .pl-drop (still, clipped at the title bar's lower edge, so the bar comes out from behind it) >
+  // .pl-slide (the flag and the body, moved up by the flag's height), and the window's white and shadow become .pl-fold::before,
+  // which moves with them; so the bar, the body, the lower edge and the shadow are one move by transform alone (trade-page.css).
+  // When the bar is down the window is itself again (the two wrappers stay as plain blocks: moving the nodes back would restart
+  // the loop's stroke). JS off, ?still and reduced motion never fold.
+  function paperFold(pd, on) {
+    var f = $('.pl-flag', pd), w = f && f.closest('.scr-win'), k;
+    if (!w) return;
+    if (on && !w._fold && f.parentNode === w) {
+      var drop = document.createElement('div'), slide = document.createElement('div'), kids = [];
+      for (k = f; k; k = k.nextSibling) kids.push(k);
+      drop.className = 'pl-drop'; slide.className = 'pl-slide'; w.insertBefore(drop, f); drop.appendChild(slide);
+      kids.forEach(function (c) { slide.appendChild(c); });
+      w._fold = f; w.classList.add('pl-fold'); foldH(w);
+      slide.addEventListener('animationend', function (ev) { if (ev.animationName === 'pl-drop') paperFold(pd, false); });
+    } else if (!on && w.classList.contains('pl-fold')) { w.classList.remove('pl-fold'); w.style.removeProperty('--flag-h'); }
+  }
+  function foldH(w) { w.style.setProperty('--flag-h', w._fold.offsetHeight + 'px'); }
+  // the extra version (switch check-shown on <html data-papers>, off by default; Plumbing and Electrical): before the pen finds
+  // the line with no match, a graphite tick beside the line that does match, on both papers (500 ms, then 140 ms later), and the
+  // rest of the clock 600 ms later. The ticks stay in the finished frame, which is why it is the extra
+  var papersOpt = (document.documentElement.getAttribute('data-papers') || '').split(/\s+/);
+  function paperTicks(pd) {
+    if (papersOpt.indexOf('check-shown') < 0 || pd._ticks) return;
+    var want = ['WTR HTR 40G ELEC', 'Install 40 gal electric water heater', '1/2 EMT CONN', '1/2 in. EMT connector'], tw = document.createTreeWalker(pd, NodeFilter.SHOW_TEXT), t, hits = [];
+    pd._ticks = 1;
+    while ((t = tw.nextNode())) if (want.indexOf(t.nodeValue.replace(/ /g, ' ').trim()) >= 0) hits.push(t);
+    hits.forEach(function (t, i) {
+      var s = document.createElement('span'); s.className = 'pl-tk'; t.parentNode.insertBefore(s, t); s.appendChild(t);
+      s.insertAdjacentHTML('beforeend', '<svg class="pl-tick" viewBox="0 0 12 10" aria-hidden="true" focusable="false" style="--tk-lead:' + (500 + 140 * i) + 'ms"><path class="pen-go" pathLength="1" d="M1.6 5.4C2.7 6.3 3.6 7.3 4.5 8.5 6.2 5.8 8 3.6 10.4 1.5"/></svg>');
+    });
+    if (hits.length) pd.classList.add('pl-checked');
+  }
+  // Batch 3 (industries-papers, Dec 4): Industries' first band. The pile stays as drawn; its three loops arrive one at a time in
+  // reading order, after the headline has been read: the WDO report's box B 1300 ms after the page began to load, the food
+  // invoice's "10 CS 9" at 2400, the supply ticket's tank line at 3500 (each one stroke, 480 to 680 ms, so the pen rests about
+  // half a second between them). Then still: about 4.1 s, once, so no Pause. trade-page.css holds the clock
+  function ixOnce() {
+    var ix = $('.ix-papers'), T0 = Math.max(0, 1300 - performance.now());
+    if (!ix || still) return;
+    [$('.pe-ck.pc', ix), $('.rb-inv .pc', ix), $('.ix-tk .pc', ix)].forEach(function (e, i) {
+      if (e) { e.style.setProperty('--pen-lead', Math.round(T0 + 1100 * i) + 'ms'); e.style.setProperty('--pen-d', (e._penD || 600) + 'ms'); } });
+    ix.classList.add('ix-go');
+  }
+  // Nov 28 motion run, batch 12 (the pen draws once on article figures): an article's marks play once each, top to bottom, one at a
+  // time, when the whole mark is between the header and the call bar and the page has been still 350 ms (DIRECTION 2.5). The short
+  // answer's underline (.a-short b, a CSS background with JS off) is redrawn as one stroke a line, 260 ms; a drawing's one red stroke
+  // (path.pen-go, pathLength 1 from build.py) draws in 600 ms after 150 ms; the job-dates tape (.tape-blade) is pulled out to each
+  // date (site.css "the job-dates tape"), never before 1300 ms after load. A mark scrolled past is finished at once. Never replays.
+  function artMarks() {
+    if (still || !$('.art .a-short, .a-svg')) return;
+    var NS = 'http://www.w3.org/2000/svg', t0 = performance.now(), idle = false, free = 0, timer, todo = [];
+    $$('.a-short b').forEach(function (b) { todo.push({ e: b, k: 'u' }); });
+    $$('.a-svg').forEach(function (s) {
+      var f = s.closest('.a-b') || s;
+      if ($('.tape-blade', s)) todo.push({ e: f, k: 'tape' });
+      else if ($('path.pen-go', s)) todo.push({ e: f, k: 'pen' });
+    });
+    function under(b) {                // one stroke a line of the bold words, where the CSS underline is, then the CSS one again
+      var host = b.closest('.a-short'), hr = host.getBoundingClientRect(), at = 150, out = [];
+      Array.prototype.forEach.call(b.getClientRects(), function (q) {
+        if (q.width < 1) return;
+        var w = q.width, s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path'), f = function (v) { return v.toFixed(1); };
+        s.setAttribute('class', 'a-under'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('viewBox', '0 0 ' + f(w) + ' 10');
+        s.style.cssText = 'left:' + f(q.left - hr.left) + 'px;top:' + f(q.bottom - hr.top - 10) + 'px;width:' + f(w) + 'px';
+        var X = function (x) { return f(x * w / 400); }, Y = function (y) { return f(y * 10 / 16); };
+        p.setAttribute('d', 'M' + X(3) + ' ' + Y(10) + 'C' + X(70) + ' ' + Y(5) + ' ' + X(150) + ' ' + Y(4) + ' ' + X(232) + ' ' + Y(6) + 'S' + X(352) + ' ' + Y(12) + ' ' + X(397) + ' ' + Y(7));
+        p.setAttribute('pathLength', '1'); p.style.animationDelay = at + 'ms'; at += 260;
+        s.appendChild(p); host.appendChild(s); out.push(s);
+      });
+      b.classList.add('u-go');
+      setTimeout(function () { b.classList.add('u-done'); out.forEach(function (s) { s.remove(); }); }, at + 60);
+      return at;
+    }
+    function look() {
+      var hd = $('.hdr'), bar = $('.callbar'), top = hd ? Math.max(0, hd.getBoundingClientRect().bottom) : 0,
+        bot = bar && bar.getClientRects().length ? bar.getBoundingClientRect().top : innerHeight, now = performance.now();
+      todo.sort(function (a, b) { return a.e.getBoundingClientRect().top - b.e.getBoundingClientRect().top; });
+      var go = null;
+      todo = todo.filter(function (m) {
+        var r = m.e.getBoundingClientRect();
+        if (!r.height) return true;
+        if (r.bottom < top) { m.e.classList.add(m.k + '-done'); return false; }   // scrolled past: the finished mark
+        if (go || !idle || now < free || r.top < top || r.bottom > bot) return true;
+        if (m.k === 'tape' && now - t0 < 1300) { clearTimeout(m.t); m.t = setTimeout(look, 1300 - (now - t0) + 10); return true; }
+        go = m; return false;
+      });
+      if (go) {
+        var ms = go.k === 'u' ? under(go.e) : go.k === 'pen' ? 750 : 3290;
+        if (go.k !== 'u') go.e.classList.add(go.k + '-go');
+        free = now + ms + 300; setTimeout(look, ms + 330);
+      }
+      if (!todo.length) { removeEventListener('scroll', move); removeEventListener('resize', move); }
+    }
+    function move() { idle = false; look(); clearTimeout(timer); timer = setTimeout(function () { idle = true; look(); }, 350); }
+    addEventListener('scroll', move, { passive: true }); addEventListener('resize', move); move();
+  }
 
   /* ================================================================ pictures: before (as we find it) and after (fixed) */
   var txt = function (x, y, s, size, cls, anchor) {
@@ -1000,7 +1368,8 @@
   }
 
   /* ================================================================ ghost to real */
-  function setG2R(g, state) {
+  function setG2R(g, state, held) {   // held: a step of the played fix (playFix); a plain turn ends a play in one frame
+    if (!held) endFix(g);
     g.dataset.state = state;
     // 2026-10-16 (the new Home): the stop takes the state too, so its margin note and find label (.bo / .ao, system.css) turn with it
     var stop = g.closest('.stop'); if (stop) stop.setAttribute('data-state', state);
@@ -1009,7 +1378,7 @@
     $$('[data-show]', scope).forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.show === state ? 'true' : 'false'); });
     // job: cause and effect. The stop's money underline draws as the fix lands, not before it (it waits; see initG2R)
     // data-draw="view" (2026-10-16 repair, Home's stop 1): that mark draws when it comes into view, in Before too, as on the approved desktop
-    if (state === 'after') $$('[data-draw]:not([data-draw=view])', g.closest('.stop, [data-g2r-scope]') || g).forEach(function (p) { p.removeAttribute('data-wait'); draw(p, 380); });
+    if (state === 'after' && !held) $$('[data-draw]:not([data-draw=view])', g.closest('.stop, [data-g2r-scope]') || g).forEach(function (p) { p.removeAttribute('data-wait'); draw(p, 380); });
     if (g.hasAttribute('data-pair')) fitPair(g);   // round 3: the rows take the shown layer's height, the frame keeps its own
     pencil(g.closest('.stop, [data-g2r-scope]') || g);   // a ring in the layer just shown is fitted to it
   }
@@ -1018,12 +1387,79 @@
   // Now a phone opens on After, which already carries the pencil trace of the old value (R7), and Before is the tap. A
   // computer keeps the switch on view, sooner: half in view (or filling 60% of the screen) for 0.9 s.
   var narrow = matchMedia('(max-width: 899px)');
+  /* ---- the fix, played (motion run Nov 28, batch 1): a walk stop on an industry page ------------------------------------------
+     The pen finds it, the pencil fixes it, in the same cell, while you watch. On a computer a stop below the fold waits on Before
+     with no ring drawn (data-ph="w"). When half its picture is in view (or it fills 60% of the screen) it plays, once:
+       0.0 s   r  the pen ring round the problem draws itself (system.css pen-go, the loop's own time, about 600 ms)
+       2.2 s      the switch's marker slides to After (260 ms)
+       2.5 s   k  the pencil strikes the old value left to right (420 ms) and the pen ring fades with it
+       2.95 s  1  the screen is set: the new value inks in by the struck one (220 ms, 4px rise), a plain swap is set in that frame,
+                  and what arrives (a thread's messages, a draft) rises in, 160 ms apart
+       3.2 s   2  the row's green comes in (a tint layer, 220 ms) and the window's foot line is set in that frame
+       3.7 s   3  the note beside the screen: the old words out in 140 ms, the new ones in over 220 ms
+       4.2 s   4  "Lost" becomes "Was losing" and the figure turns pine in one frame, and the pencil underline draws (260 ms)
+     Three regions, one at a time: the cell, the note, the money. data-ph on the stop and on its pair holds back what hasn't
+     happened yet (system.css). A picture with nothing to strike and no ring to lift is set at 2.5 s; a long thread pushes the
+     note back; a stop with one note for both states goes from the cell to the money. A stop that leaves the screen mid-play is
+     After at once. The After button, a real move of the mouse over the picture and a phone's tap on After play it from 2.5 s
+     (2 s in all); Before sets Before in one frame. A phone opens on After (SYSTEM 9 row 3).
+     Extra version W-phone, off by default (data-w-phone on <html>, or ?w-phone): a phone's stop still opens on After, and once
+     60% of its picture is in view it plays the fix from 2.5 s, once.
+     Reduced motion, ?still and every page that is not an industry page keep the one-frame turn. */
+  var STAGE = locked && !still, WPHONE = STAGE && (root.hasAttribute('data-w-phone') || qs.has('w-phone'));
+  function phase(g, v) { var s = g.closest('.stop'); g._ph = v; [g, s].forEach(function (e) { if (!e) return; if (v) e.setAttribute('data-ph', v); else e.removeAttribute('data-ph'); }); }
+  function endFix(g) {
+    if (!g._ph && !g._wait) return;
+    (g._pl || []).forEach(clearTimeout); g._pl = null; g._wait = 0; phase(g, ''); g.classList.remove('foot-now');
+    $$('.chg.tr>.was', g).forEach(function (w) { w.style.removeProperty('transform'); w.style.removeProperty('transition'); });
+    if (g2rIO) g2rIO.unobserve(g);
+  }
+  function playFix(g, from) {   // from 'r': the whole play, the ring first; 'k': the fix alone, from 2.5 s
+    var stop = g.closest('.stop'), sc = stop || g.parentNode, T = [], at = function (ms, fn) { T.push(setTimeout(fn, ms)); };
+    (g._pl || []).forEach(clearTimeout); g._pl = T; g._wait = 0;
+    function fix() {
+      if (g.dataset.state !== 'before') { setG2R(g, 'before', true); void g.offsetWidth; }   // W-phone: Before only while the pencil strikes it
+      $$('[data-show]', sc).forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.show === 'after' ? 'true' : 'false'); });
+      // something to strike or a ring to lift: the pencil's beat comes first, 450 ms
+      var c = $$('.chg.tr>.was, .was .pc', g).some(function (w) { return (w.classList.contains('pc') || !w.closest('.win-st')) && w.getClientRects().length; }) ? 450 : 0;
+      phase(g, 'k');
+      at(c, function () {
+        var was = $$('.chg.tr>.was', g), r0 = was.map(function (w) { return w.getBoundingClientRect(); }), h0 = g.getBoundingClientRect().height;
+        // the screen is set with its foot line (.foot-now) so the frame is measured as it will stand (fitPair); the foot line then
+        // waits for the green only where waiting costs the frame no height
+        g.classList.add('foot-now'); phase(g, '1'); setG2R(g, 'after', true);
+        g.classList.remove('foot-now'); if (Math.abs(g.getBoundingClientRect().height - h0) > .5) g.classList.add('foot-now');
+        var adds = $$('.add', g).filter(function (a) { return a.getClientRects().length; }); adds.forEach(function (a, i) { a.style.setProperty('--ai', i); });
+        // a struck value that the new one moves (a spreadsheet's cell: from the middle of the cell to its first line) slides there
+        was.forEach(function (w, i) { var r = w.getBoundingClientRect(), dx = r0[i].left - r.left, dy = r0[i].top - r.top; if (!r.width || (Math.abs(dx) < .5 && Math.abs(dy) < .5)) return;
+          w.style.transition = 'none'; w.style.transform = 'translate(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px)'; void w.offsetWidth;
+          w.style.transition = 'transform 220ms cubic-bezier(.33,1,.68,1)'; w.style.transform = 'none'; });
+        at(250, function () { phase(g, '2'); });
+        var n = Math.max(470, adds.length ? (adds.length - 1) * 160 + 240 : 0) + 280, note = stop && stop.querySelector('.stop-notes .pencil>.ao'), m = n + (note ? 500 : 0);
+        if (note) at(n, function () { phase(g, '3'); });
+        at(m, function () { phase(g, '4'); $$('[data-draw]:not([data-draw=view])', sc).forEach(function (p) { p.removeAttribute('data-wait'); p.classList.add('pen-q'); draw(p, 0); }); });
+        at(m + 300, function () { endFix(g); });
+      });
+    }
+    if (from === 'r') {
+      pencil(sc); var pc = g.querySelector('.pc'); sc.style.setProperty('--pen-d', ((pc && pc._penD) || 600) + 'ms');
+      phase(g, 'r');
+      at(2200, function () { var seg = sc.querySelector('.seg'); if (seg) seg.setAttribute('data-on', '1'); });
+      at(2500, fix);
+    } else fix();
+  }
   var g2rIO = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
     es.forEach(function (e) { var g = e.target;
+      if (g._stage) {
+        var r = e.intersectionRatio, h = e.intersectionRect.height;
+        if (g._wait) { if (e.isIntersecting && (r >= (g._wait === 'k' ? 0.6 : 0.5) || h >= innerHeight * 0.6) && !g.dataset.touched) playFix(g, g._wait); }
+        else if (g._ph && (!e.isIntersecting || (r < 0.25 && h < innerHeight * 0.3))) setG2R(g, 'after');   // it left the screen mid-play: After at once
+        return;
+      }
       if (!e.isIntersecting || (e.intersectionRatio < 0.5 && e.intersectionRect.height < innerHeight * 0.6)) { clearTimeout(g._g2r); g._g2r = 0; return; }
       if (g._g2r) return;   // still in view, only crossed another threshold: keep the clock running, don't restart it
       g._g2r = setTimeout(function () { g2rIO.unobserve(g); if (!g.dataset.touched) setG2R(g, 'after'); }, 900); });
-  }, { threshold: [0, 0.25, 0.5, 0.75, 1] }) : null;
+  }, { threshold: [0, 0.25, 0.5, 0.6, 0.75, 1] }) : null;
   /* the Before / After switch's marker (Franco 2026-10-19, design round item 5; system.css .seg-th). Every two-button .seg gets one
      ink marker holding white copies of its two words; data-on says which half it covers and follows aria-pressed, whoever sets it
      (a stop's switch, the walk's 0.9 s turn, Home's code demo). With a mouse the marker starts on the press, so it and the money it
@@ -1059,18 +1495,27 @@
     $$('[data-g2r]', scope).forEach(function (g) {
       if (g.dataset.ready) return; g.dataset.ready = '1';
       var sc = g.closest('.stop, [data-g2r-scope]') || g.parentNode;
-      $$('[data-show]', sc).forEach(function (b) { b.addEventListener('click', function () { g.dataset.touched = '1'; setG2R(g, b.dataset.show); }); });
+      $$('[data-show]', sc).forEach(function (b) { b.addEventListener('click', function () { g.dataset.touched = '1';
+        // an industry page's stop: After plays the fix from 2.5 s (a play already past its strike runs on); Before is one frame
+        if (g._stage && b.dataset.show === 'after') { if (/^[k1234]$/.test(g._ph || '')) return; if (g.dataset.state === 'before') return playFix(g, 'k'); }
+        setG2R(g, b.dataset.show); }); });
       // data-g2r-hold (Home's stop 1, 2026-10-17): a computer with motion opens it on Before and keeps it there until the owner turns
       // it, as the approved desktop meant (owner judge: "Visit Tuesday. Quote Friday." turned away after 0.9 s, before anyone read it).
       // No hover turn either. Phones, reduced motion and ?still open on After, as every stop does
       var hold = g.hasAttribute('data-g2r-hold');
       // job: signifier. Hover a ghost and it comes to life, unless the owner chose "As we find it" himself: then the
       // cursor reaching the paper to read it must not undo his choice (trades-2 review, 2026-10-07)
-      g.addEventListener('pointerenter', function () { if (fine.matches && !hold && g.dataset.state === 'before' && !g.dataset.touched) setG2R(g, 'after'); });
+      g.addEventListener('pointerenter', function () { if (!g._stage && fine.matches && !hold && g.dataset.state === 'before' && !g.dataset.touched) setG2R(g, 'after'); });
+      // a played stop: a hand that moves over the waiting picture plays the fix from 2.5 s. A real move only: a page scrolled under
+      // a resting cursor sends a move of no distance, and that must not cut short the time to read the problem
+      g.addEventListener('pointermove', function (e) { if (g._stage && fine.matches && (e.movementX || e.movementY) && (g._ph === 'w' || g._ph === 'r') && !g.dataset.touched) playFix(g, 'k'); });
       if (redraw && !still) $$('.ghost', g).forEach(function (x) { x.classList.add('draw'); });
       // the still default is the fixed state; with motion allowed, figures below the fold start as found and turn real in view
+      if (STAGE && g2rIO && !hold && g.hasAttribute('data-pair') && g.closest('.stop')) g._stage = 1;
       if (hold && !still && !narrow.matches) setG2R(g, 'before');
-      else if (!still && g2rIO && !narrow.matches && g.getBoundingClientRect().top > innerHeight * 0.8) { setG2R(g, 'before'); g2rIO.observe(g); $$('[data-draw]:not([data-draw=view])', g.closest('.stop, [data-g2r-scope]') || g).forEach(function (p) { p.setAttribute('data-wait', ''); }); }
+      // W-phone: the money's underline is already drawn when the stop comes into view (it must not draw by itself under the strike)
+      else if (g._stage && narrow.matches) { setG2R(g, 'after'); if (WPHONE) { g._wait = 'k'; g2rIO.observe(g); $$('[data-draw]:not([data-draw=view])', sc).forEach(function (p) { p.setAttribute('data-wait', ''); p.classList.add('drawn'); }); } }
+      else if (!still && g2rIO && !narrow.matches && g.getBoundingClientRect().top > innerHeight * 0.8) { setG2R(g, 'before'); if (g._stage) { g._wait = 'r'; phase(g, 'w'); } g2rIO.observe(g); $$('[data-draw]:not([data-draw=view])', g.closest('.stop, [data-g2r-scope]') || g).forEach(function (p) { p.setAttribute('data-wait', ''); }); }
       else setG2R(g, g.dataset.state || 'after');
     });
   }
@@ -1118,7 +1563,7 @@
   function padTally() { var hdr = $('.hdr'), top = hdr ? hdr.getBoundingClientRect().bottom : 0, pad = 0;
     $$('.tally').forEach(function (t) { if (!t.getClientRects().length || getComputedStyle(t).position !== 'sticky') return; var q = t.getBoundingClientRect(); if (q.height && q.top <= top + 1 && q.bottom > top) pad = Math.max(pad, q.bottom); });
     if (pad) root.style.scrollPaddingTop = Math.ceil(pad + 16) + 'px'; else root.style.removeProperty('scroll-padding-top'); }
-  addEventListener('resize', function () { clearTimeout(L._rz); L._rz = setTimeout(function () { $$('.pen-ring').forEach(ring); tally.update(); $$('.pair[data-pair]').forEach(fitPair); fitCrops(); pencil(document, true); seatBar(); }, 150); });
+  addEventListener('resize', function () { clearTimeout(L._rz); L._rz = setTimeout(function () { $$('.pen-ring').forEach(ring); $$('.pen-under').forEach(under); tally.update(); $$('.pair[data-pair]').forEach(fitPair); fitCrops(); pencil(document, true); $$('.pl-fold').forEach(foldH); seatBar(); }, 150); });
 
   /* ================================================================ the phone call bar lands between two lines (round 3, 2026-10-17)
      Franco's iPhone review, after Home's p1-final rule: the call bar's top edge lands between two lines of the first screen, never
@@ -1215,6 +1660,89 @@
       NSK = function () { var k = []; items().forEach(function (n, i) { if (n.classList.contains('lk4-nt') && inCrop(n)) k.push(i); }); k.push(items().length - 1); return k; },
       F = function () { return NS ? NSK()[0] : first; };
     if (NS) step = F();
+    // ---- the night as a film (motion run 2026-11-28): the industry pages' band, [data-steps] with no [data-loop-open] ----
+    // The clock is the night. A play is built from the page's own [data-n] items, so no page carries timing of its own:
+    //   the first frame: the first item and the notifications stamped with its time, held 1.4 s (words before motion);
+    //   then one slot for each later log row. +0 the lock screen's clock swaps (old digits out in 140 ms, the new ones in over the
+    //   next 140 ms with a 4px rise), the date with it when the day changes, and the night layer over the wallpaper steps on (600 ms):
+    //   one change in one place. +0.5 s the row inks on the paper (its time 150 ms, its words 140 ms later, 220 ms; system.css).
+    //   +1.1 s what the row causes: a notification stamped with the row's time, or the card picked up (the row with data-cue, else
+    //   data-n 2). Then the row is held 1 s plus 0.45 s for each line its words take at this width, 1.6 to 2.8 s;
+    //   a notification with a time of its own takes a slot too: the clock, the notice at +0.5 s, held 1 s;
+    //   the last slot is the end clock (data-end, else 6:41) with the night layer at 0, held 4.4 s;
+    //   the rewind: the later rows dim and the night's notifications fade in one 300 ms change, 300 ms later the clock swaps back
+    //   and the night layer returns over 600 ms. No notification is still fading under a reset clock.
+    // Only opacity and transform move. Pause, reduced motion and ?still show the finished frame, as before.
+    var FILM = steps && !NS, q = [], subs = [], fresh = true;
+    var isRow = function (n) { return !!n.closest('.np-rows'); };
+    var hm = function (s) { var m = /^(\d+):(\d\d)\s*([AP])M$/.exec(s || ''); return m ? { c: m[1] + ':' + m[2], pm: m[3] === 'P', min: (m[1] % 12 + (m[3] === 'P' ? 12 : 0)) * 60 + +m[2] } : null; };
+    var lock = function () { var lk = el.querySelector('.lk4'); return { lk: lk, clk: lk && lk.querySelector('.lk4-t'), day: lk && lk.querySelector('.lk4-d') }; };
+    var lines = function (li) { var s = li.querySelector('span') || li, lh = parseFloat(getComputedStyle(s).lineHeight); return lh ? Math.max(1, Math.round(s.getBoundingClientRect().height / lh)) : 1; };
+    function settle() { subs.forEach(clearTimeout); subs = []; $$('.tk-out,.tk-in', el).forEach(function (e) { e.classList.remove('tk-out', 'tk-in'); }); }
+    function swap(e, txt, now) {
+      if (!e || txt == null || e.textContent === txt) return;
+      if (now) { e.textContent = txt; return; }
+      e.classList.add('tk-out');
+      subs.push(setTimeout(function () { e.textContent = txt; e.classList.add('tk-in'); e.classList.remove('tk-out'); void e.offsetWidth; e.classList.remove('tk-in'); }, 140));
+    }
+    function clock(t, dark, now) {   // t: an item's data-t, or null for the end clock; dark: the night layer's opacity
+      var K = lock(), m = hm(t);
+      if (K.clk) { swap(K.clk, m ? m.c : (K.lk.dataset.end || '6:41'), now); swap(K.day, m && m.pm ? K.lk.dataset.eve : K.lk.dataset.day, now); }
+      el.style.setProperty('--night', dark);
+    }
+    function night() {   // the page's own night: what opens it, its slots, and how dark each clock is
+      var it = items(); if (!it.length) return null;
+      var t0 = it[0].dataset.t, open = [it[0]], slots = [], i = 1;
+      while (i < it.length && !isRow(it[i]) && it[i].dataset.t === t0) open.push(it[i++]);
+      for (; i < it.length; i++) { var n = it[i], last = slots[slots.length - 1];
+        if (!isRow(n) && last && last.row && last.t === n.dataset.t) last.cues.push(n); else slots.push({ n: n, row: isRow(n), t: n.dataset.t, cues: [] }); }
+      // the night layer goes from .85 on the first frame to 0 at the end clock, a step a slot: half of each step is even and half follows
+      // the clock's own hours, so the long dark gap takes the biggest step. Only a clock that passes midnight has a night
+      // (electrical's band runs through one working day)
+      var K = lock(), end = /^(\d+):(\d\d)/.exec((K.lk && K.lk.dataset.end) || '6:41'), N = slots.length + 1, mins = [], wrap = false;
+      [t0].concat(slots.map(function (s) { return s.t; })).forEach(function (t, k) { var m = hm(t), v = m ? m.min : (mins[k - 1] || 0);
+        if (k) while (v < mins[k - 1]) { v += 1440; wrap = true; } mins.push(v); });
+      mins.push(mins[N - 1] + ((((end[1] % 12) * 60 + +end[2] - mins[N - 1]) % 720) + 720) % 720);
+      var span = mins[N] - mins[0], dark = mins.map(function (m, k) { return wrap && K.clk ? +(0.85 * (1 - (k / N + (span ? (m - mins[0]) / span : k / N)) / 2)).toFixed(3) : 0; });
+      // batch 1: a morning list's lines carry data-by, the data-n of the log row that produced each (the pages with no phone: the
+      // list plays the phone's part). A line inks when its row is done; the lines of the row that sends the list ink as the card lifts
+      return { it: it, open: open, slots: slots, dark: dark, clk: !!K.clk, card: el.querySelector('.pl-card'), by: $$('.pl-card [data-by]', el),
+        cue: el.querySelector('.np-rows li[data-cue]') || el.querySelector('.np-rows li[data-n="2"]') };
+    }
+    function opening(M) { M.it.forEach(function (n) { n.classList.toggle('on', M.open.indexOf(n) >= 0); }); if (M.card) M.card.classList.remove('up');
+      M.by.forEach(function (b) { b.classList.toggle('on', M.open.some(function (n) { return n.dataset.n === b.dataset.by; })); }); }
+    function firstFrame() { var M = night(); if (!M) return; opening(M); el.classList.remove('fixed', 'rw'); clock(M.it[0].dataset.t, M.dark[0], true); }
+    function lastFrame() { $$(ITEM + ',.pl-card [data-by]', el).forEach(function (n) { n.classList.add('on'); }); $$('.pl-card.up', el).forEach(function (c) { c.classList.remove('up'); }); el.classList.remove('rw'); el.classList.add('fixed'); clock(null, 0, true); }
+    function cut(fn) { settle(); el.classList.add('cut'); fn(); void el.offsetWidth; el.classList.remove('cut'); }   // a frame set at once, no transition: the first frame on load
+    function plan() {   // one play as [wait before it in ms, what happens]; measured when the play starts, so a rotated phone fits the next play
+      var M = night(), ev = [], T = 1400, add = function (t, fn) { ev.push([t, fn]); }; if (!M) return ev;
+      if (!fresh) {
+        add(0, function () { el.classList.add('rw'); opening(M); });
+        add(320, function () { el.classList.remove('fixed'); clock(M.it[0].dataset.t, M.dark[0]); });   // a frame after the 300 ms fade has ended
+        add(920, function () { el.classList.remove('rw'); });
+        T = 920 + 1400;
+      }
+      fresh = false;
+      M.slots.forEach(function (s, k) {
+        var p = M.clk ? 500 : 0, done = T + p + (s.row ? 400 : 200), cues = s.cues.slice();
+        if (M.clk) add(T, function () { clock(s.t, M.dark[k + 1]); });
+        add(T + p, function () { s.n.classList.add('on'); });
+        var mine = s.row ? M.by.filter(function (b) { return b.dataset.by === s.n.dataset.n; }) : [], lift = s.row && s.n === M.cue && M.card;
+        if (lift) cues.push(M.card); else cues = cues.concat(mine);
+        cues.forEach(function (c, j) { var ct = T + p + 600 * (j + 1); add(ct, function () { c.classList.add(c === M.card ? 'up' : 'on'); if (c === M.card) mine.forEach(function (b) { b.classList.add('on'); }); }); done = ct + 200; });
+        T = done + (s.row ? Math.min(2800, Math.max(1600, 1000 + 450 * lines(s.n))) : 1000);
+        if (cues.indexOf(M.card) >= 0) add(T - 820, function () { M.card.classList.remove('up'); });   // set down (320 ms) half a second before the clock moves again
+      });
+      add(T, function () { el.classList.add('fixed'); clock(null, 0); });
+      add(T + (M.clk ? 600 : 0) + 4400, function () {});   // the finished frame's hold
+      ev.sort(function (a, b) { return a[0] - b[0]; });
+      return ev.map(function (e, i) { return [e[0] - (i ? ev[i - 1][0] : 0), e[1]]; });
+    }
+    function run() {
+      clearTimeout(timer); if (!running()) return;
+      if (!q.length) q = plan(); if (!q.length) return;
+      timer = setTimeout(function () { var e = q.shift(); e[1](); run(); }, q[0][0]);
+    }
     function tick(it) {
       var lk = el.querySelector('.lk4'), clk = lk && lk.querySelector('.lk4-t'), day = lk && lk.querySelector('.lk4-d'); if (!clk) return;
       var cur = el.classList.contains('run') && !still && step < it.length ? it[Math.max(step, 0)] : null, m = cur && /^(\d+:\d\d) ([AP]M)$/.exec(cur.dataset.t || '');
@@ -1246,20 +1774,166 @@
       timer = setTimeout(next, NS ? (step < n - 1 ? 800 : 4400) : step === first ? (steps ? 1100 : 700) : step < n - 1 ? (steps ? 650 : 850) : step === n - 1 ? 1600 : 4400);   // about 10 to 13 s a play, the finished frame held 4.4 s; loops while on screen (Nov 6)
     }
     function running() { return el.classList.contains('run') && !user && seen && !document.hidden; }
-    function sync() { clearTimeout(timer); if (running()) timer = setTimeout(next, NS ? 800 : 600); }
-    self.reset = function () { step = F(); frame(); sync(); };
+    function sync() { if (FILM) return run(); clearTimeout(timer); if (running()) timer = setTimeout(next, NS ? 800 : 600); }
+    self.reset = function () { if (FILM && !still) { q = []; fresh = !user; cut(user ? lastFrame : firstFrame); return sync(); } step = F(); frame(); sync(); };
     if (still) { if (btn) btn.hidden = true; frame(); return; }
-    el.classList.add('run'); frame();
+    el.classList.add('run'); if (FILM) cut(firstFrame); else frame();
     if (btn) btn.addEventListener('click', function () {
       user = !user; label(user ? 'play' : 'pause');
       // paused, the night shows finished, every row at full strength, as reduced motion does (phone-access review 2026-10-10: a
       // pause froze 4 of 7 log rows dimmed); Play starts a fresh play from the first row
+      if (FILM) { if (user) { clearTimeout(timer); q = []; settle(); lastFrame(); } return sync(); }   // Play: the rewind, then a fresh play
       if (user && steps) { step = items().length; frame(); }
       sync();
     });
     label('pause');
     document.addEventListener('visibilitychange', sync);
     if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { seen = es[0].isIntersecting; sync(); }, { threshold: 0.25 }).observe(el);
+  }
+
+  /* ================================================================ What we automate's picture reads itself (industry pages) */
+  // job: cause and effect, once. The paperwork's marked fields lift off the document and land in the row (trade-page.css holds the
+  // layers and the clock; this says when, measures, and writes each beat's time). One choreography for every trade, read from the
+  // page's own still: the marks outside the sheet in reading order, 1.2 s apart; a mark whose words (or the same name turned round,
+  // or the same figures written another way) are in the new row flies there, one that is only used to work something out is laid
+  // and stays. 0.3 s after the last landing the values the program works out are set in place and the row takes its tint. The
+  // search window (water damage and mold) types its claim number and lands its three groups of results instead. It starts when the
+  // whole picture is between the header and the call bar and the page has been still for 350 ms (DIRECTION 2.5); a reader who
+  // scrolls past first gets the finished frame. Reduced motion, ?still, no JS, print and under 900px keep today's still.
+  // Extra version (switch: data-auto-loop on the figure, or ?auto-loop): it holds its end 3 s and plays again while in view, with
+  // the house Pause, and waits while a night loop is on screen
+  function initAutoPic() {
+    var fig = $('#automate .pl-auto-pic'); if (!fig) return;
+    if (qs.has('auto-loop')) fig.setAttribute('data-auto-loop', '');
+    var wide = matchMedia('(min-width:900px)'), loop = fig.hasAttribute('data-auto-loop');
+    if (still || !('IntersectionObserver' in window) || !wide.matches) return;
+    var mode = 'idle', made = [], wait = 0, hold = 0, paused = false, btn = null;
+    var norm = function (s) { return (s || '').replace(/\s+/g, ' ').trim(); }, digits = function (s) { return (s || '').replace(/\D/g, ''); };
+    var hdrB = function () { var h = $('.hdr'); return h ? Math.max(0, h.getBoundingClientRect().bottom) : 0; };
+    var barT = function () { var b = $('.callbar'); return b && b.getClientRects().length && b.offsetHeight ? b.getBoundingClientRect().top : innerHeight; };
+    function rel(el) { var r = el.getBoundingClientRect(), f = fig.getBoundingClientRect(); return { x: r.left - f.left, y: r.top - f.top, w: r.width, h: r.height }; }
+    function px(n) { return Math.round(n * 100) / 100 + 'px'; }
+    function cellFor(m, cells) {                     // the cell a mark's words go to, or none when they are only read
+      var t = norm(m.textContent), w = t.split(' '), turned = w.length === 2 ? w[1] + ', ' + w[0] : null, d = digits(t);
+      var by = function (f) { var c = cells.filter(f); return c.length === 1 ? c[0] : null; };
+      return by(function (c) { return norm(c.textContent) === t; }) || (turned && by(function (c) { return norm(c.textContent) === turned; })) ||
+        (d && by(function (c) { return digits(c.textContent) === d; })) || null;
+    }
+    function track(el) { made.push(el); return el; }
+    function finish() {                              // hand the frame back to the still: the markup as it was, nothing left over
+      clearTimeout(wait);
+      fig.classList.remove('ap-wait', 'ap-go', 'hl-wait', 'hl-go');
+      fig.style.removeProperty('--ap-set'); fig.style.removeProperty('--ap-late'); fig.style.removeProperty('--ap-end'); fig.style.removeProperty('--ap-type');
+      $$('.ap-v', fig).forEach(function (s) { var p = s.parentNode; while (s.firstChild) p.insertBefore(s.firstChild, s); p.removeChild(s); });
+      $$('mark.hl', fig).forEach(function (m) { m.classList.remove('hl', 'hl-ml'); m.style.removeProperty('--hl-at'); });
+      $$('.ap-late,.ap-grp,.ap-ml-host', fig).forEach(function (e) { e.classList.remove('ap-late', 'ap-grp', 'ap-ml-host'); e.style.removeProperty('--at'); });
+      $$('[data-ap-n]', fig).forEach(function (e) { e.removeAttribute('data-ap-n'); });
+      var ty = $('.ap-typed', fig); if (ty) { ty.classList.remove('ap-typed'); ty.style.removeProperty('--ap-w'); }
+      made.forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); }); made = [];
+      var was = mode; mode = 'done';
+      if (loop && was === 'play' && !paused) { clearTimeout(hold); hold = setTimeout(again, 3000); }
+    }
+    function again() { if (mode !== 'done' || paused) return; arm(); check(); }
+    function arm() {                                 // the first frame: the document with no yellow, the row empty and its number grey
+      mode = 'armed';
+      var row = $('tr.on', fig);
+      if (row) $$('td', row).forEach(function (td, i) {
+        if (i === 0 && $('.xl', fig)) { td.setAttribute('data-ap-n', norm(td.textContent)); return; }
+        var s = document.createElement('span'); s.className = 'ap-v'; while (td.firstChild) s.appendChild(td.firstChild); td.appendChild(s);
+      });
+      var st = $('.win-st', fig); if (st) st.classList.add('ap-late');
+      var q = $('.wt-q span', fig);
+      if (q) {
+        q.classList.add('ap-typed'); q.style.setProperty('--ap-w', px(q.offsetWidth + 2));
+        var cv = track(document.createElement('i')); cv.className = 'ap-cover'; cv.setAttribute('aria-hidden', 'true'); q.appendChild(cv);
+        var em = $('.wt-q em', fig); if (em) { var e2 = document.createElement('span'); e2.className = 'ap-v'; while (em.firstChild) e2.appendChild(em.firstChild); em.appendChild(e2); }
+        $$('.wt-g, .wt-res', fig).forEach(function (g) { g.classList.add('ap-grp'); });
+      }
+      $$('mark', fig).filter(function (m) { return !m.closest('table'); }).forEach(function (m) { m.classList.add('hl'); });
+      fig.classList.add('ap-wait', 'hl-wait');
+    }
+    function play() {                                // measure, write each beat's time, go
+      mode = 'play';
+      var fx = track(document.createElement('div')); fx.className = 'ap-fx'; fx.setAttribute('aria-hidden', 'true'); fig.appendChild(fx);
+      var end = 0, q = $('.ap-typed', fig);
+      if (q) {                                       // the search: the claim number types in (0.5 s), then Mail, Files, Estimate and calendar 0.5 s apart
+        fig.style.setProperty('--ap-type', '0ms');
+        $$('.wt-g', fig).forEach(function (g, i) {
+          var at = 700 + i * 500 + 'ms'; g.style.setProperty('--at', at);
+          var ul = g.nextElementSibling; if (ul && ul.classList.contains('wt-res')) ul.style.setProperty('--at', at);
+          end = 700 + i * 500 + 240;
+        });
+        var res = $('.wt-q em .ap-v', fig); if (res) res.style.setProperty('--at', end - 240 + 'ms');
+      } else {
+        var row = $('tr.on', fig), cells = row ? $$('td', row).filter(function (td) { return $('.ap-v', td) && td.getClientRects().length; }) : [];
+        var marks = $$('mark.hl', fig), last = 0;
+        marks.forEach(function (m, i) {
+          var t = i * 1200, rs = m.getClientRects();
+          if (rs.length > 1) {                       // over two lines: one layer a line, laid one after the other
+            var host = m.closest('.ap-page, .ticket') || m.parentNode, hb = host.getBoundingClientRect();
+            host.classList.add('ap-ml-host'); m.classList.add('hl-ml');
+            [].forEach.call(rs, function (r, k) {
+              var ln = track(document.createElement('i')); ln.className = 'hl-line';
+              ln.style.cssText = 'left:' + px(r.left - hb.left - host.clientLeft) + ';top:' + px(r.top - hb.top - host.clientTop) + ';width:' + px(r.width) + ';height:' + px(r.height) + ';--hl-at:' + (t + k * 220) + 'ms';
+              host.insertBefore(ln, host.firstChild);
+            });
+            last = Math.max(last, t + rs.length * 220);
+          } else { m.style.setProperty('--hl-at', t + 'ms'); last = Math.max(last, t + 220); }
+          var c = cellFor(m, cells); if (!c) return;
+          var v = $('.ap-v', c), a = t + 350, mb = rel(m), cs = getComputedStyle(m), vb = rel(v), vs = getComputedStyle(v);
+          var s = parseFloat(vs.fontSize) / parseFloat(cs.fontSize), pad = parseFloat(cs.paddingLeft) || 0;
+          var dx = vb.x - mb.x - pad * s, dy = vb.y + vb.h / 2 - (mb.y + mb.h * s / 2);
+          [['ap-flysh', ''], ['ap-fly', m.textContent]].forEach(function (k) {
+            var e = track(document.createElement('span')); e.className = k[0]; e.textContent = k[1];
+            e.style.cssText = 'left:' + px(mb.x) + ';top:' + px(mb.y) + ';width:' + px(mb.w) + ';height:' + px(mb.h) + ';--a:' + a + 'ms;--dx:' + px(dx) + ';--dy:' + px(dy) + ';--s:' + s.toFixed(4) +
+              ';font:' + cs.fontWeight + ' ' + cs.fontSize + '/' + px(mb.h) + ' ' + cs.fontFamily;
+            fx.appendChild(e);
+          });
+          v.style.setProperty('--at', a + 640 + 'ms');   // it lands: the copy goes, the cell keeps the words in its own wording
+          last = Math.max(last, a + 640);
+        });
+        var set = last + 300; fig.style.setProperty('--ap-set', set + 'ms'); end = set + 220;
+        if ($('.ap-late', fig)) { fig.style.setProperty('--ap-late', end + 80 + 'ms'); end += 80 + 220; }
+      }
+      fig.style.setProperty('--ap-end', end + 'ms');
+      void fig.offsetWidth;
+      fig.classList.add('ap-go', 'hl-go');
+    }
+    function nightOn() {                             // the page's own loop on screen takes the turn (the extra version waits for it)
+      return loop && $$('[data-loop]').some(function (l) { var r = l.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
+    }
+    function check() {
+      if (!wide.matches) { if (mode !== 'idle' && mode !== 'done') finish(); return; }
+      var r = fig.getBoundingClientRect();
+      if (mode === 'armed') {
+        if (r.top >= hdrB() - 1 && r.bottom <= barT() + 1) { if (nightOn()) { wait = setTimeout(check, 1000); return; } play(); }
+        else if (r.bottom < hdrB() && !loop) finish();   // scrolled by without stopping: the finished frame, at once
+      } else if (mode === 'play' && (r.bottom < 0 || r.top > innerHeight)) finish();
+    }
+    function settle() { clearTimeout(wait); wait = setTimeout(check, 350); }
+    fig.addEventListener('animationend', function (e) { if (e.target === fig && e.animationName === 'apEnd') finish(); });
+    if (loop) {                                      // the house Pause, as the night loop's (one pattern, the label swaps)
+      var ctl = document.createElement('div'); ctl.className = 'ap-ctl';
+      ctl.innerHTML = '<button type="button" class="pause"><span class="pi" aria-hidden="true"></span><span class="pt"></span></button>';
+      fig.appendChild(ctl); btn = ctl.firstChild;
+      var label = function () {
+        var k = paused ? 'play' : 'pause';
+        btn.setAttribute('aria-label', (ES ? { pause: 'Pausar la animación', play: 'Reproducir la animación' } : { pause: 'Pause animation', play: 'Play animation' })[k]);
+        btn.classList.toggle('is-paused', paused); btn.querySelector('.pt').textContent = (ES ? { pause: 'Pausar', play: 'Reproducir' } : { pause: 'Pause', play: 'Play' })[k];
+      };
+      btn.addEventListener('click', function () {
+        paused = !paused; clearTimeout(hold); label();
+        if (paused) { if (mode !== 'done') finish(); }   // paused: the finished frame, as reduced motion shows it
+        else { mode = 'done'; again(); }
+      });
+      label();
+    }
+    // armed only while it is still ahead: a reload that lands past it keeps the still
+    if (fig.getBoundingClientRect().bottom < hdrB() && !loop) { mode = 'done'; return; }
+    arm();
+    addEventListener('scroll', settle, { passive: true }); addEventListener('resize', settle);
+    wide.addEventListener && wide.addEventListener('change', check);
+    settle();
   }
 
   /* ================================================================ the leak check (only his own input moves the figure) */
@@ -1319,8 +1993,10 @@
     });
   }, { threshold: 0.2 }) : null;
   function initDraw(scope) {
+    penFit(scope);                       // batch 4: the underlines in real pixels, the arrow's switch, pressure for every pen-go stroke
     $$('.rv, [data-draw], .plan', scope).forEach(function (el) {
       if (still || !seeIO) { el.classList.add('in', 'drawn'); return; }
+      if (el.classList.contains('pc') && el.hasAttribute('data-draw')) return;   // a paper's pen loop: penOnce starts it
       if (!el.hasAttribute('data-wait')) seeIO.observe(el);       // data-wait: a ghost-to-real fix draws it instead
     });
     // stagger siblings that reveal together: 50ms apart, at most 6
@@ -1834,13 +2510,18 @@
   // a choice already made: this trade's own page, ?trade= or a pick stored on an earlier page (trades-1 fix, 2026-10-07)
   L.picked = locked || (!fixed && (!!(qs.get('trade') && D[qs.get('trade')]) || !!(store.get('lumora.trade') && D[store.get('lumora.trade')])));
   $$('[data-loop]').forEach(function (el) { loops.push(new Loop(el)); });
+  initAutoPic();
   if (start) setTrade(start, false);
   initG2R(document, false);
   // item 5 (2026-10-19): iPhone Safari shows a control's :active press only when the page listens for touches; one passive listener
   // turns on the press states the system already defines (the switch, the call bar, the buttons)
   document.addEventListener('touchstart', function () {}, { passive: true });
   initDraw(document);
+  $$('.pl-docs').forEach(paperTicks);
   pencil(document);
+  ixOnce();
+  penOnce();
+  artMarks();
   $$('[data-leak]').forEach(initLeak);
   $$('[data-tabs]').forEach(initTabs);
   // job: show our work, once on load (no loop, so no pause is needed)
@@ -1852,13 +2533,19 @@
     if (still) { s.classList.add('still'); return; }
     s.classList.add('writing');
     if (!('IntersectionObserver' in window) || s.getBoundingClientRect().top < innerHeight * 0.8) return;
-    s.classList.add('wait');
+    s.classList.add('wait'); s.style.setProperty('--sh-lead', '150ms');   // batch 4: below the fold the new clock has no 700 ms lead (system.css)
     var io = new IntersectionObserver(function (es) { if (!es[0].isIntersecting) return;
       io.disconnect(); s.classList.remove('wait'); }, { rootMargin: '0px 0px -15% 0px', threshold: 0 });
     io.observe(s);
   });
   $$('.pen-ring').forEach(ring);
+  // batch 4: the hero ring's layers are made here, some ms after the sheet's CSS clock started, and a new layer's wait counts
+  // from its own start. --pen-off hands them the time the rows have already run, so the ring still lands on the sheet's clock
+  $$('.sheet[data-fill] .pen-ring').forEach(function (r) {
+    var a = r.closest('.sheet').querySelector('.sh-rows li > *'); a = a && a.getAnimations && a.getAnimations()[0];
+    if (a && a.currentTime > 0) r.style.setProperty('--pen-off', Math.round(a.currentTime) + 'ms');
+  });
   seatBar(true);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { $$('.pen-ring').forEach(ring); tally.update(); $$('.pair[data-pair]').forEach(fitPair); fitCrops(); pencil(document, true); seatBar(true); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { $$('.pen-ring').forEach(ring); $$('.pen-under').forEach(under); tally.update(); $$('.pair[data-pair]').forEach(fitPair); fitCrops(); pencil(document, true); seatBar(true); });
   if (qs.has('lint')) { var r = L.lint(); console.log('Lumora lint', r); }
 })();

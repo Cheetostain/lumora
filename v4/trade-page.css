@@ -181,14 +181,52 @@
 .pl-docs .pc::after{inset:-5px -16px}   /* the ticket line is long and low: a wider ring clears its first and last letters */
 .pl-flag svg{margin-top:2px}
 .pl-flag b{color:#3d2a00}
-/* a one-time cue when the papers come into view: the pencil ring goes round the tank, then the flag comes in (read, matched,
-   flagged). The .pc carries data-draw only as the in-view trigger (system.js adds .drawn; it has no path of its own). Static
-   with reduced motion, with JS off and in print. */
+/* a one-time cue when the papers are in view: the pen goes once round the line that cost the money, then the flag comes in
+   (read, matched, flagged). Nov 28 motion run, test T3: the loop is drawn by a hand (system.css pen-go: one stroke by
+   stroke-dashoffset from the loop's own start, upper right; it was a clip-path wipe from the left), and it waits for its reader:
+   system.js penOnce adds .drawn when the whole figure is between the header and the call bar and the page has been still 350 ms;
+   then 500 ms with nothing (the heading beside it is read first), the stroke (--pen-d: 480 to 680 ms with the words' length),
+   and the flag's 220 ms fade 250 ms after the pen lifts (it was fixed at 900 ms). A ring that is a CSS border (a box, a block:
+   no fitted loop) can't be drawn, so it fades in over the stroke's last 120 ms. Static with reduced motion, with ?still, with
+   JS off and in print; .pen-now (the reader scrolled past) shows it finished at once. */
+.pl-docs{--pen-lead:500ms}
+/* Batch 3 (Dec 4): read, caught, flagged, each beat done by the thing that would do it. From .drawn: 500 ms with nothing, the pen's
+   one stroke (--pen-d), a 400 ms hold on the evidence, then the flag comes down as the app's own message bar: from behind the
+   title bar, translateY(-100%) to 0 in 320 ms, and in the same 320 ms the body, the window's lower edge and its shadow move down
+   by the bar's height, so the bar pushes the document (system.js paperFold builds the two layers). The bar's words are at full
+   ink all the way; nothing fades. A CSS ring round a box (the WDO form's box B, the water file's two Missing rows) is a drawn
+   path too now (system.js penBox); its fade stays only for a ring the script could not fit. Before the script has folded the
+   window the flag is simply not there, for the few ms before it runs. Static with reduced motion, ?still, JS off and print */
+@keyframes pl-drop{from{transform:translateY(calc(-1 * var(--flag-h,0px)))}to{transform:none}}
 @media screen and (prefers-reduced-motion:no-preference){
-  html.js .pl-docs .pc[data-draw]::after,html.js .pl-docs .pc[data-draw]>.pc-loop{clip-path:inset(-4px -4px -4px -4px);transition:clip-path 600ms var(--ease-move) 150ms}
-  html.js .pl-docs .pc[data-draw]:not(.drawn)::after,html.js .pl-docs .pc[data-draw]:not(.drawn)>.pc-loop{clip-path:inset(-4px 100% -4px -4px)}   /* .pc-loop: system.js pencil()'s loop (2026-10-17) */
-  html.js .pl-docs .pl-flag{transition:opacity 220ms var(--ease-out) 900ms}
-  html.js .pl-docs:has(.pc[data-draw]:not(.drawn)) .pl-flag{opacity:0}
+  html.js:not(.still) .pl-docs .pc[data-draw]:not(.drawn)::after{opacity:0}
+  html.js:not(.still) .pl-docs .pc[data-draw]:not([data-fit]).drawn:not(.pen-now)::after{animation:fadein 120ms linear calc(var(--pen-lead) + var(--pen-d,600ms) - 120ms) both}
+  html.js:not(.still) .pl-docs:has(.pc[data-draw]:not(.drawn)) .scr-win:not(.pl-fold) .pl-flag{opacity:0}
+  html.js:not(.still) .pl-fold{position:relative;isolation:isolate;overflow:visible;background:none;box-shadow:none}
+  html.js:not(.still) .pl-fold>.win-tb{position:relative;border-radius:10px 10px 0 0}
+  html.js:not(.still) .pl-fold::before{content:"";position:absolute;inset:var(--flag-h) 0 0;z-index:-1;border-radius:10px;background:#fff;box-shadow:var(--lift-hi);pointer-events:none}
+  html.js:not(.still) .pl-fold .pl-drop{overflow:hidden;border-radius:0 0 10px 10px}
+  html.js:not(.still) .pl-fold .pl-slide{overflow:hidden;border-radius:0 0 10px 10px;background:#fff}
+  html.js:not(.still) .pl-fold::before,html.js:not(.still) .pl-fold .pl-slide{transform:translateY(calc(-1 * var(--flag-h)))}
+  html.js:not(.still) .pl-docs:has(.pc[data-draw].drawn:not(.pen-now)) .pl-fold::before,
+  html.js:not(.still) .pl-docs:has(.pc[data-draw].drawn:not(.pen-now)) .pl-fold .pl-slide{animation:pl-drop 320ms cubic-bezier(.33,1,.68,1) calc(var(--pen-lead) + var(--pen-d,600ms) + 400ms) both}
+}
+/* the extra version, switch check-shown (<html data-papers="check-shown">, off by default; system.js paperTicks): a graphite tick
+   beside the line that does match, on both papers, 1.5px, 220 ms each at 500 and 640 ms; the pen and the bar 600 ms later */
+.pl-docs.pl-checked{--pen-lead:1100ms}
+.pl-tk{position:relative}
+.pl-tick{position:absolute;left:calc(100% + 5px);top:50%;width:12px;height:10px;margin-top:-6px;overflow:visible;fill:none;stroke:var(--pencil);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+@media screen and (prefers-reduced-motion:no-preference){
+  html.js:not(.still) .pl-checked:has(.pc[data-draw]:not(.drawn)) .pl-tick{visibility:hidden}
+  html.js:not(.still) .pl-checked:has(.pc[data-draw].drawn:not(.pen-now)) .pl-tick path{stroke-dasharray:1.05 3;animation:pen-go 220ms cubic-bezier(.3,0,.5,1) var(--tk-lead,500ms) both}
+}
+/* Industries' first band (batch 3, Dec 4; system.js ixOnce): the pile is still, its three loops arrive one at a time, 1300, 2400
+   and 3500 ms after the page began to load. Until the script has drawn them the rings are not there (the CSS ring would show and
+   then vanish); static with reduced motion, ?still, JS off and print */
+@media screen and (prefers-reduced-motion:no-preference){
+  html.js:not(.still) .ix-papers .pc::after{opacity:0}
+  html.js:not(.still) .ix-papers:not(.ix-go) .pc-loop{visibility:hidden}
+  html.js:not(.still) .ix-papers.ix-go .pen-go{stroke-dasharray:1.05 3;animation:pen-go var(--pen-d,600ms) var(--pen-ease,cubic-bezier(.4,.15,.6,.9)) var(--pen-lead,1300ms) both}
 }
 
 /* ===== D. the walk (Home's). No formula under the stops on a trade page (plan P2, complexity-f): the walk section carries
@@ -305,11 +343,17 @@ html:not(.js) .stop .crop-m{height:calc(var(--crop-h) + var(--crop-air-t))}
 .pl-card-tab{font-size:13px;color:#55555a;white-space:nowrap}   /* plain words, as a printed card says it; no tab, no underline (it read as a switch that did nothing) */
 .pl-card p+p{margin-top:5px}
 .pl-card p b{color:#111}
+/* motion run 2026-11-28: the card's cue is a lift, with no glow (until then an amber border and a 4px amber halo, a box-shadow
+   animating). When the row that uses the card has inked (system.js Loop, FILM: the row with data-cue, else data-n 2), the card
+   is picked up 3px (.up, 220 ms) and a second, deeper shadow under it fades in with the lift: the house paper shadow, larger,
+   falling straight down, on its own layer, so only that layer's opacity moves. It is set down in 320 ms before the next clock */
 @media screen and (prefers-reduced-motion:no-preference){
-  html.js .pl-night [data-loop].run:not(.fixed) .n4-paper:not(:has([data-cue])):has(.np-rows li[data-n="2"].on) .pl-card,
-  html.js .pl-night [data-loop].run:not(.fixed) .n4-paper:has(.np-rows li[data-cue].on) .pl-card{animation:pl-card-cue 1200ms var(--ease-out) 1}
+  html.js .pl-night [data-loop].run .pl-card{transition:transform 320ms var(--ease-out)}
+  html.js .pl-night [data-loop].run .pl-card::after{content:"";position:absolute;inset:-1.5px;border-radius:8px;box-shadow:0 3px 5px rgba(0,0,0,.1),0 12px 22px rgba(58,47,28,.22);opacity:0;pointer-events:none;transition:opacity 320ms var(--ease-out)}
+  html.js .pl-night [data-loop].run .pl-card.up{transform:translateY(-3px);transition-duration:220ms}
+  html.js .pl-night [data-loop].run .pl-card.up::after{opacity:1;transition-duration:220ms}
 }
-@keyframes pl-card-cue{0%,100%{border-color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.14)}30%{border-color:#b07800;box-shadow:0 0 0 4px rgba(201,138,0,.4)}}
+@media screen and (prefers-reduced-motion:no-preference) and (max-width:699px){html.js .pl-night [data-loop].run .pl-card::after{box-shadow:0 2px 4px rgba(0,0,0,.1),0 8px 14px -2px rgba(58,47,28,.2)}}   /* a size down on phones, as --lift is */
 
 /* ===== F. rules and contact. The close itself is system.css's since the agency pass (2026-10-18, section 23); here only this
    file's own: Rules we keep inside the card. PL: one wrapped line of every trade's page (this one in ink, not underlined) at the bottom */
@@ -482,3 +526,64 @@ html:not(.js) .stop .crop-m{height:calc(var(--crop-h) + var(--crop-air-t))}
 .sheet .sh-usd.unp{color:var(--muted);font-weight:500;font-size:15px;padding-top:2px}
 @media screen and (prefers-reduced-motion:no-preference){html.js .sheet[data-fill]:not(.swap):not(.still) .sh-unp{animation:write 380ms var(--ease-out) both;animation-delay:1500ms}}
 
+/* What we automate's picture reads itself, once (system.js initAutoPic says when, measures and sets each beat's time; this holds the
+   first frame, the layers and the clock). The marked fields lift off the document and land in the row: the yellow is laid on a
+   field with one stroke, a copy of its words lifts 3px on a soft shadow and travels in a straight line to its cell, where the
+   sheet's own wording is set; then the values the program works out are set in place and the row takes its tint. Without .ap-wait
+   (reduced motion, ?still, print, no JS, under 900px, or once it has played) the picture is the still it always was.
+   The yellow stroke (.hl) is the house one, the same rules as pages/list/list.css: the <mark> keeps its words, its yellow is a layer
+   behind them that grows left to right (scaleX 0 to 1 from the left edge, 220 ms, ease out, flat #fde98a, square ends), each mark at
+   its own --hl-at. A mark that runs over two lines gets one layer a line (.hl-line, in its page), laid one after the other */
+.pl-auto-pic mark.hl{position:relative;isolation:isolate;background:none}
+.pl-auto-pic mark.hl::before{content:"";position:absolute;inset:0;z-index:-1;background:#fde98a;transform-origin:0 50%}
+.pl-auto-pic mark.hl.hl-ml::before{content:none}
+.pl-auto-pic .ap-ml-host{position:relative;isolation:isolate}
+.pl-auto-pic .hl-line{position:absolute;z-index:-1;background:#fde98a;transform-origin:0 50%;pointer-events:none}
+/* the copy that travels: the marked words on their yellow, in a layer over both windows (a window clips). Its shadow is a layer of
+   its own under it and falls straight down 2px (one light, from above); only its opacity moves */
+.ap-fx{position:absolute;inset:0;z-index:2;pointer-events:none}
+.ap-fly,.ap-flysh{position:absolute;box-sizing:border-box;opacity:0;transform-origin:0 0}
+.ap-fly{white-space:nowrap;background:#fde98a;color:#1d1d1f;padding:0 3px}
+.ap-flysh{box-shadow:0 2px 5px rgba(0,0,0,.3)}
+/* the search window (water damage and mold): a white cover steps off the field's words a letter at a time, a caret at its edge */
+.ap-typed{position:relative;display:inline-block;overflow:hidden;vertical-align:bottom}
+.ap-cover{position:absolute;top:0;bottom:0;left:0;width:200%;background:#fff}
+.ap-cover::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:1.5px;background:#1d1d1f}
+@media screen and (prefers-reduced-motion:no-preference){
+  html.js:not(.still) .hl-wait .hl::before,html.js:not(.still) .hl-wait .hl-line{transform:scaleX(0)}
+  html.js:not(.still) .hl-go .hl::before,html.js:not(.still) .hl-go .hl-line{animation:hlGo var(--t-small) var(--ease-out) var(--hl-at,0ms) both}
+  /* the first frame: the document whole with no yellow, the sheet's new row empty with its number grey like a row not yet used.
+     Every value keeps its room (.ap-v is the cell's own words in a span), so nothing shifts. The row's tint is a layer of its own
+     (td::before) so it comes in by opacity; the grey row number is td::after over the bold one, which holds the column's width */
+  html.js:not(.still) .ap-wait{position:relative}
+  html.js:not(.still) .ap-wait :is(.ap-v,.ap-late,.ap-grp){opacity:0}
+  html.js:not(.still) .ap-wait .xl tr.on td{position:relative;isolation:isolate;background:none}
+  html.js:not(.still) .ap-wait .xl tr.on td:first-child{background:#f3f3f3}
+  html.js:not(.still) .ap-wait .xl tr.on td::before{content:"";position:absolute;inset:0;z-index:-1;background:#e9f5ec;opacity:0}
+  html.js:not(.still) .ap-wait .xl tr.on td:first-child::before{background:#dedede}
+  html.js:not(.still) .ap-wait .xl tr.on td:first-child::after{content:attr(data-ap-n);position:absolute;inset:0;display:grid;place-items:center;background:#f3f3f3;color:#666;font-weight:400}
+  /* the clock. initAutoPic writes each time: --at on a copied cell (its landing), --a on a copy and its shadow (its lift), --ap-set
+     on the figure (the worked-out values and the tint), --ap-late (the foot line), --ap-end (the hand-back) */
+  html.js:not(.still) .ap-go .ap-v[style*="--at"]{animation:apSet 1ms linear var(--at) forwards}
+  html.js:not(.still) .ap-go .ap-v:not([style*="--at"]),html.js:not(.still) .ap-go .xl tr.on td::before{animation:apIn var(--t-small) var(--ease-out) var(--ap-set) forwards}
+  html.js:not(.still) .ap-go .xl tr.on td:first-child::after{animation:apOut 1ms linear var(--ap-set) forwards}
+  html.js:not(.still) .ap-go .ap-late{animation:apIn var(--t-small) var(--ease-out) var(--ap-late) forwards}
+  html.js:not(.still) .ap-go .ap-fly{animation:apFly 640ms linear var(--a) both,apShow 640ms linear var(--a) forwards}
+  html.js:not(.still) .ap-go .ap-flysh{animation:apFly 640ms linear var(--a) both,apShadow 760ms linear var(--a) both}
+  html.js:not(.still) .ap-go .ap-cover{animation:apType 500ms steps(12,end) var(--ap-type,0ms) both}
+  html.js:not(.still) .ap-go .ap-grp{animation:apUp 240ms var(--ease-out) var(--at) both}
+  html.js:not(.still) .ap-go{animation:apEnd 1ms linear var(--ap-end) both}
+}
+@keyframes hlGo{from{transform:scaleX(0)}to{transform:none}}
+@keyframes apSet{to{opacity:1}}
+@keyframes apIn{from{opacity:0}to{opacity:1}}
+@keyframes apOut{to{opacity:0}}
+/* the lift (120 ms, ease out, up 3px), then the straight line to the cell (520 ms, the house move curve), as one clock */
+@keyframes apFly{0%{transform:none;animation-timing-function:var(--ease-out)}18.75%{transform:translateY(-3px);animation-timing-function:cubic-bezier(.2,0,0,1)}100%{transform:translate(var(--dx),var(--dy)) scale(var(--s))}}
+@keyframes apShow{from,99.9%{opacity:1}to{opacity:0}}
+@keyframes apShadow{0%{opacity:0}15.8%,84.2%{opacity:1}100%{opacity:0}}
+@keyframes apType{from{transform:none}to{transform:translateX(var(--ap-w))}}
+@keyframes apUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes apEnd{from,to{opacity:1}}
+/* the extra version (data-auto-loop on the figure, off by default): it plays again while it is in view, so it carries the house Pause */
+.ap-ctl{display:flex;margin-top:10px}

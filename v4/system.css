@@ -75,7 +75,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;
   /* WCAG 2.4.11: a focused or jumped-to element never hides under the sticky header or the phone call bar */
   scroll-padding-top:calc(var(--hdr-h) + 16px);scroll-padding-bottom:calc(var(--bar-h) + 16px)}
 @media (min-width:900px){html{scroll-padding-bottom:16px}}
-@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+/* batch 9 (ui-page-fade, Dec 4): smooth jumps only once the page has been shown. On from the first frame, a link from another page
+   to an anchor (Home's "the tools you already use" to /what-we-automate/#tools, the footer's /how-it-works/#conversation) opened
+   at the top and then scrolled 8,000 to 10,000px by itself under the page fade, and the held header and call bar rode with it.
+   system.js sets html.shown two frames after load, so the jump on arrival is instant and happens under the old page's fade; jumps
+   inside a page stay smooth. Without JS it is on from the start, as before */
+@media (prefers-reduced-motion:no-preference){html:is(:not(.js),.shown){scroll-behavior:smooth}}
 body{/* ui-ok: cream the brand's paper, warmer since Franco's pick of 2026-10-23 (see :root) */margin:0;background:var(--paper);color:var(--body);font:400 17px/1.55 var(--font);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;overflow-x:clip}
 img,svg{display:block;max-width:100%}
 [hidden]{display:none!important}
@@ -87,7 +92,23 @@ button{font:inherit;color:inherit}
 h1,h2,h3{color:var(--ink);font-weight:600;letter-spacing:-.018em;line-height:1.1;text-wrap:balance}
 p,li,dd{text-wrap:pretty}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-radius:2px}
-:is(input:not([type=radio],[type=checkbox]),select,textarea):focus-visible{outline-offset:0}   /* Franco 2026-10-19: on a field the ring thickens its own edge; 2px out it drew a second line beside the field's border or underline */
+:is(input:not([type=radio],[type=checkbox]),select,textarea):focus-visible{outline-offset:0}
+/* batch 9 (ui-states, Dec 4): a link in running text carries a 44px tap box (padding-block 12px with margin-block -12px, set where
+   each page lays it out), and the ring was drawn round that box, so on 20 to 26px lines its edges ran through the lines above and
+   below (Home at 393: "the tools you already use", "See what you're losing.", "Full terms"). The footer's method (FOOT-5): while
+   keyboard focus is on one, the padding and its negative margin step out together, so nothing moves, and the ring is the link's
+   own ::after on the words' ink (Familjen Grotesk's ascenders and accents to its descenders: .36em over and .59em under the line's
+   middle), 2px off it, in the link's own ring colour. The resting underline steps out while the ring shows: 4px under the letters
+   it ran along the ring's bottom edge, two lines on one edge (and keeping it inside the ring made the ring too tall for the
+   hero's 15px lines). A tap never matches :focus-visible, so a finger always gets the whole 44px.
+   check: a/new/hiw-controls/_tools/focus_check.py (every text link at 320, 393 and 1440, both languages, clears its neighbours) */
+/* review, Dec 5: that ::after ring holds only for a link on one line; a link that wraps has no single box, and the ring fell as a bar
+   through its words (Spanish Plumbing at 393). So system.js marks a focused link that sits on one line (u-one) and only that one takes
+   the ::after ring. Any other link, and every link with JS off, takes the plain ring round each of its lines, on the text's own box.
+   check: a/review/focus_work.py */
+a.u:focus-visible{padding-block:0!important;margin-block:0!important;outline-offset:0;text-decoration-color:transparent}
+a.u.u-one:focus-visible{position:relative;outline-style:none}
+a.u.u-one:focus-visible::after{content:"";position:absolute;left:0;right:0;top:0;bottom:0;top:calc(.5lh - .36em);bottom:calc(.5lh - .59em);border-radius:2px;outline:3px solid;outline-color:inherit;outline-offset:2px;pointer-events:none}   /* Franco 2026-10-19: on a field the ring thickens its own edge; 2px out it drew a second line beside the field's border or underline */
 ::selection{background:var(--bone);color:var(--ink)}   /* 2026-10-16 (p1-final): selected words take the desk's bone, not the browser's blue */
 [data-ground=night] :focus-visible,.on-night :focus-visible{outline-color:var(--on-night)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -485,6 +506,16 @@ body:has(.callbar){padding-bottom:calc(var(--bar-h) + env(safe-area-inset-bottom
 .pen-ring{position:absolute;left:-12px;top:-11px;width:calc(100% + 24px);height:calc(100% + 22px);stroke-width:2.4px}
 .pen-under{position:absolute;left:-3px;bottom:-9px;width:calc(100% + 6px);height:10px;stroke-width:2.6px}
 .pen-arrow{width:96px;height:64px;stroke-width:3px;flex:none}
+/* Nov 28 motion run, batch 4 (pen-marks): each kind of pen mark's time and pace, read by the one stroke rule in section 26
+   (pen-go). A closed mark, the ring: 560 ms at the stroke's own even pace. An underline: one swipe, 260 ms. The close's arrow:
+   the shaft in 360 ms, speeding up into the tip; 60 ms with nothing; the upper barb in 80 ms; 40 ms; the lower barb in 80 ms.
+   Each waits 150 ms (--pen-lead) when it draws alone on view */
+.pen-ring{--pen-d:560ms}
+.pen-under{--pen-d:260ms;--pen-ease:cubic-bezier(.3,0,.5,1)}
+.pen-arrow{--pen-d:360ms;--pen-ease:cubic-bezier(.5,0,.9,.6)}
+.pen-arrow .pen-barb{--pen-d:80ms;--pen-ease:cubic-bezier(.3,0,.5,1);--pen-lead:570ms}
+.pen-arrow .pen-barb~.pen-barb{--pen-lead:690ms}
+.hero-strip .pen-under{--pen-lead:800ms}
 .money{position:relative;display:inline-block;white-space:nowrap}  /* wrap a figure that carries a pen mark */
 
 /* ======================================================================= 9. HERO (phone order: words, call block, recognition strip, picker, sheet) */
@@ -1233,6 +1264,13 @@ html:not(.js) .menu-b{display:none}   /* without JS the menu cannot open; the fo
 @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 @keyframes write{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
 @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+/* batch 4: a one-width pen stroke as it was (data-pen "was", or a mark nothing has rebuilt), with no ink before its first frame:
+   a dash at offset 1 with a round cap paints a dot where the stroke will end, through the whole wait */
+@keyframes pen-was{0%{stroke-dashoffset:1;opacity:0}1%{opacity:1}100%{stroke-dashoffset:0;opacity:1}}
+@keyframes sh-rule{from{transform:scaleX(0)}to{transform:none}}
+/* PEN STROKE (Nov 28 motion run, test T3; system.js penStroke): one clock for every layer of a pen mark. Each layer's dash runs
+   from its own --pen-from to --pen-to; nothing of it shows before its first frame (opacity 0 through the wait, 1 from 1% on) */
+@keyframes pen-go{0%{stroke-dashoffset:var(--pen-from,1.05);opacity:0}1%{opacity:1}100%{stroke-dashoffset:var(--pen-to,.05);opacity:1}}
 @keyframes roll{from{opacity:.2;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 @media screen and (prefers-reduced-motion:no-preference){   /* screen: print and Save as PDF show the finished frame, never a hidden first one (how-about fix, 2026-10-07) */
@@ -1245,14 +1283,42 @@ html:not(.js) .menu-b{display:none}   /* without JS the menu cannot open; the fo
   /* job: show our work. The walk sheet writes itself once: rows 420ms apart, the total, then the pen rings the biggest leak */
   /* keyed on [data-fill] under html.js, not on a class JS adds later, so the prerendered rows never show and then vanish;
      .swap and .still end it, .wait (phone, sheet below the fold) holds the first frame until the sheet is in view */
-  html.js .sheet[data-fill]:not(.swap):not(.still) .sh-rows li>*{animation:write 380ms var(--ease-out) both;animation-delay:calc(var(--i)*420ms + 200ms)}
-  html.js .sheet[data-fill]:not(.swap):not(.still) .sh-rows li .sh-usd{animation-delay:calc(var(--i)*420ms + 460ms)}
-  html.js .sheet[data-fill]:not(.swap):not(.still) :is(.sh-total,.sh-time){animation:write 380ms var(--ease-out) both;animation-delay:1500ms}
-  html.js .sheet[data-fill]:not(.swap):not(.still) .pen-ring path{stroke-dasharray:1 1;animation:draw var(--t-draw) var(--ease-move) both;animation-delay:1950ms}
-  html.js .sheet[data-fill].wait *{animation-play-state:paused!important}   /* !important: the animation shorthand above resets play-state */
+  /* Nov 28 motion run, batch 4 (walk-sheet-write): a new clock for the same sheet. Nothing for 700 ms (--sh-lead: the headline
+     is read first; the letterhead, the column heads, the row rules and the foot are there). Then a row every 400 ms: its words
+     by opacity in 120 ms, its amount 130 ms later in 100 ms, then about 170 ms with nothing moving. No slide: a line on a
+     printed sheet doesn't travel. After the last row (--sh-n rows; a counted row with no price, .sh-unp, is one of them) the
+     heavy rule over the total draws left to right in 240 ms (scaleX on a layer that stands in for the border: the adding-up
+     stroke), the total 280 ms after the rule starts, the time line 120 ms later, then a 550 ms hold and the pen rings the
+     biggest figure (560 ms; --pen-off: system.js, the ring's layers start a little after the rows). Home, three rows: 700,
+     1100, 1500; rule 1950; total 2230; time line 2350; ring 2900 to 3460. Below the fold (.wait) the lead is 150 ms.
+     <html data-pen="was-sheet"> (or "was") keeps the old clock, the four rules after these */
+  .sheet[data-fill]{--sh-lead:700ms;--sh-rows:3;--sh-unp:0;--sh-n:calc(var(--sh-rows) + var(--sh-unp))}
+  .sheet[data-fill]:has(.sh-rows>li:last-child:nth-child(1)){--sh-rows:1}
+  .sheet[data-fill]:has(.sh-rows>li:last-child:nth-child(2)){--sh-rows:2}
+  .sheet[data-fill]:has(.sh-rows>li:last-child:nth-child(4)){--sh-rows:4}
+  .sheet[data-fill]:has(.sh-rows>li:last-child:nth-child(5)){--sh-rows:5}
+  .sheet[data-fill]:has(.sh-rows>li:last-child:nth-child(6)){--sh-rows:6}
+  .sheet[data-fill]:has(.sh-unp){--sh-unp:1}
+  .sheet[data-fill] .sh-unp{--i:var(--sh-rows)}
+  html.js:not([data-pen~=was]):not([data-pen~=was-sheet]) .sheet[data-fill]:not(.swap):not(.still) :is(.sh-rows li,.sh-unp)>*{animation:fadein 120ms var(--ease-out) calc(var(--sh-lead) + var(--i)*400ms) both}
+  html.js:not([data-pen~=was]):not([data-pen~=was-sheet]) .sheet[data-fill]:not(.swap):not(.still) :is(.sh-rows li,.sh-unp)>.sh-usd{animation-duration:100ms;animation-delay:calc(var(--sh-lead) + var(--i)*400ms + 130ms)}
+  html.js:not([data-pen~=was]):not([data-pen~=was-sheet]) .sheet[data-fill]:not(.swap):not(.still) .sh-unp{animation:none}   /* trade-page.css slid the whole row in with the total; it is a row, and takes a row's turn */
+  html.js:not([data-pen~=was]):not([data-pen~=was-sheet]) .sheet[data-fill]:not(.swap):not(.still) .sh-total{position:relative;border-top-color:transparent}
+  html.js:not([data-pen~=was]):not([data-pen~=was-sheet]) .sheet[data-fill]:not(.swap):not(.still) .sh-total::before{content:"";position:absolute;left:0;right:0;top:-2px;height:2px;background:var(--ink);transform-origin:0 50%;animation:sh-rule 240ms cubic-bezier(.4,0,.3,1) calc(var(--sh-lead) + var(--sh-n)*400ms + 50ms) both}
+  html.js:not([data-pen~=was]):not([data-pen~=was-sheet]) .sheet[data-fill]:not(.swap):not(.still) .sh-total>*{animation:fadein 140ms var(--ease-out) calc(var(--sh-lead) + var(--sh-n)*400ms + 330ms) both}
+  html.js:not([data-pen~=was]):not([data-pen~=was-sheet]) .sheet[data-fill]:not(.swap):not(.still) .sh-time{animation:fadein 120ms var(--ease-out) calc(var(--sh-lead) + var(--sh-n)*400ms + 450ms) both}
+  html.js:not([data-pen~=was]):not([data-pen~=was-sheet]) .sheet[data-fill]:not(.swap):not(.still) .pen-ring .pen-go{stroke-dasharray:1.05 3;animation:pen-go var(--pen-d,560ms) var(--pen-ease,cubic-bezier(.4,.15,.6,.9)) calc(var(--sh-lead) + var(--sh-n)*400ms + 1000ms - var(--pen-off,0ms)) both}
+  html.js:not([data-pen~=was]):not([data-pen~=was-sheet]) .sheet[data-fill]:not(.swap):not(.still) .pen-ring path:not(.pen-go){stroke-dasharray:1 1;animation:pen-was var(--t-draw) var(--ease-move) calc(var(--sh-lead) + var(--sh-n)*400ms + 1000ms) both}
+  html.js:is([data-pen~=was],[data-pen~=was-sheet]) .sheet[data-fill]:not(.swap):not(.still) .sh-rows li>*{animation:write 380ms var(--ease-out) both;animation-delay:calc(var(--i)*420ms + 200ms)}
+  html.js:is([data-pen~=was],[data-pen~=was-sheet]) .sheet[data-fill]:not(.swap):not(.still) .sh-rows li .sh-usd{animation-delay:calc(var(--i)*420ms + 460ms)}
+  html.js:is([data-pen~=was],[data-pen~=was-sheet]) .sheet[data-fill]:not(.swap):not(.still) :is(.sh-total,.sh-time){animation:write 380ms var(--ease-out) both;animation-delay:1500ms}
+  html.js:is([data-pen~=was],[data-pen~=was-sheet]) .sheet[data-fill]:not(.swap):not(.still) .pen-ring path:not(.pen-go){stroke-dasharray:1 1;animation:pen-was var(--t-draw) var(--ease-move) both;animation-delay:1950ms}
+  html.js:is([data-pen~=was],[data-pen~=was-sheet]) .sheet[data-fill]:not(.swap):not(.still) .pen-ring .pen-go{stroke-dasharray:1.05 3;animation:pen-go var(--pen-d,560ms) var(--pen-ease,cubic-bezier(.4,.15,.6,.9)) calc(1950ms - var(--pen-off,0ms)) both}
+  html.js .sheet[data-fill].wait *,html.js .sheet[data-fill].wait .sh-total::before{animation-play-state:paused!important}   /* !important: the animation shorthand above resets play-state */
   /* job: cause and effect. A trade swap: the sheet rises 220ms and the pen redraws its ring */
   .sheet.swap{animation:rise var(--t-small) var(--ease-out)}
-  .sheet.swap .pen-ring path{stroke-dasharray:1 1;animation:draw 600ms var(--ease-move) 150ms both}
+  .sheet.swap .pen-ring path:not(.pen-go){stroke-dasharray:1 1;animation:pen-was 600ms var(--ease-move) 150ms both}
+  .sheet.swap .pen-ring .pen-go{stroke-dasharray:1.05 3;animation:pen-go var(--pen-d,560ms) var(--pen-ease,cubic-bezier(.4,.15,.6,.9)) 150ms both}
   .swapping{animation:rise var(--t-small) var(--ease-out)}
   /* job: cause and effect. On Home a pick rolls each changed figure (system.js rollFigures, digits-roll, alive build 2026-10-24); the
      pen ring on row 1 waits while its figure rolls and draws again round its new width when the roll ends */
@@ -1267,8 +1333,22 @@ html:not(.js) .menu-b{display:none}   /* without JS the menu cannot open; the fo
   /* job: one-time focus. Pen underlines, arrows and ticks draw when they come into view (150ms anticipation) */
   html.js [data-draw] path{stroke-dasharray:1 1;stroke-dashoffset:1}
   html.js [data-draw]:not(.drawn) path{visibility:hidden}   /* an undrawn stroke with a round cap still paints a red dot (a waiting walk stop's money line); hide it until it draws (trades-1 fix, 2026-10-07) */
-  html.js [data-draw].drawn path{animation:draw 700ms var(--ease-move) 150ms both}
+  html.js [data-draw].drawn path{animation:pen-was 700ms var(--ease-move) 150ms both}
   html.js [data-draw].drawn path+path{animation-delay:750ms;animation-duration:250ms}
+  /* PEN STROKE (pen-go): a mark built by system.js penStroke. At rest its layers are plain strokes; drawn, each layer's dash
+     travels on the one clock: --pen-d (system.js penTime; 600 ms) after --pen-lead (150 ms alone, a sequence's own lead inside
+     one). --pen-ease is a hand's pace: the tip covers a near-equal distance each frame through the middle half (5.2 to 5.8% of
+     the stroke a frame at 60 a second) and the last tenth takes 19% of the time. The brief's cubic-bezier(.4,0,.3,1) measured
+     4.8 to 6.8% and spent a third of the time on the last tenth (a crawl); it is one line away: --pen-ease on any ancestor.
+     .pen-now and ?still show the finished mark at once */
+  html.js [data-draw] .pen-go{stroke-dasharray:none;stroke-dashoffset:0}
+  html.js [data-draw].drawn .pen-go{animation:none}
+  html.js:not(.still) [data-draw].drawn:not(.pen-now) .pen-go{stroke-dasharray:1.05 3;animation:pen-go var(--pen-d,600ms) var(--pen-ease,cubic-bezier(.4,.15,.6,.9)) var(--pen-lead,150ms) both}
+  /* batch 4 (pencil-loop, the rest): a ring that is a CSS border (round a pill, a box or a block, where no loop is fitted) can't
+     be drawn, so it doesn't pretend to be: it appears by opacity over 120 ms at the moment a drawn loop would finish. A fitted
+     loop's ::after is hidden (.pc[data-fit]), so this shows only where there is no stroke. No clip-path animates anywhere */
+  html.js:not(.still) .pc[data-draw]:not(.drawn)::after{opacity:0}
+  html.js:not(.still) .pc[data-draw].drawn:not(.pen-now)::after{animation:fadein 120ms linear calc(var(--pen-lead,150ms) + var(--pen-d,600ms) - 120ms) both}
   html.js .hero-strip [data-draw].drawn path{animation-delay:800ms}   /* resume pass 2026-10-19: the trade hero card's underline, after the words have settled (both judges: a still first screen) */
   html.js .plan:not(.drawn) .pl-route{opacity:0}
   html.js .plan.drawn .pl-route{animation:fadein 900ms var(--ease-out) both}
@@ -1290,6 +1370,11 @@ html:not(.js) .menu-b{display:none}   /* without JS the menu cannot open; the fo
   ::view-transition-old(hdr),::view-transition-new(hdr),::view-transition-old(callbar),::view-transition-new(callbar){animation-duration:0s}   /* a swap at once, when the paper is empty: a crossfade doubled the two menus, their words at other widths */
   .hdr{view-transition-name:hdr}
   .callbar{view-transition-name:callbar}
+  /* switch fade-150 (batch 9, off by default; catalogue row 16 stays Franco's Oct 24 pick of 200 out, 220 in): the leaving page
+     carries nothing, so it takes the smaller share, 150ms on ease in, and the new page comes in over 220ms after it, 370ms in all;
+     the two headlines still never meet. system.js sets html.fade-150 from ?fade-150 for the rest of the visit */
+  html.fade-150::view-transition-old(root){animation-duration:150ms}
+  html.fade-150::view-transition-new(root),html.fade-150::view-transition-group(hdr),html.fade-150::view-transition-group(callbar){animation-delay:150ms}
 }
 @keyframes lumora-out{to{opacity:0}}
 @keyframes lumora-in{from{opacity:0}}
@@ -1366,9 +1451,12 @@ html.fit-pairs .pair.measuring,html.fit-pairs .pair.measuring *{transition:none!
 .pair[data-state=after] .chg.tr>.was{color:var(--pencil)}
 .pair[data-state=after] .chg.tr>.was::after{transform:none}
 .pair[data-state=after] .chg.tr>.was .st{background:none;color:var(--pencil);box-shadow:inset 0 0 0 1px rgba(79,76,69,.4)}
-.pair[data-state=after] .ptbl tr.n td{background:#eef7f0}
-.pair[data-state=after] .xl tr.n td:not(:first-child){background:#e9f5ec}
-.pair[data-state=after] .xl tr.n td:first-child{background:#dedede;color:#111;font-weight:700}
+/* batch 1 (motion run Nov 28): while a stop's fix plays (data-ph, system.js playFix) the row's green is a tint layer whose opacity
+   moves, further down; these fills stand whenever no play is on, so the finished frame is the same */
+.pair[data-state=after]:not([data-ph]) .ptbl tr.n td{background:#eef7f0}
+.pair[data-state=after]:not([data-ph]) .xl tr.n td:not(:first-child){background:#e9f5ec}
+.pair[data-state=after]:not([data-ph]) .xl tr.n td:first-child{background:#dedede}
+.pair[data-state=after]:not([data-ph="1"]) .xl tr.n td:first-child{color:#111;font-weight:700}
 .pair-badge{display:grid;margin:8px 0 0}
 .pair-badge>*{grid-area:1/1;justify-self:start;margin-top:0}
 .pair .xl td,.pair .xl th,.solo .xl td,.solo .xl th{white-space:normal;text-overflow:clip;max-width:none}   /* the changed cell is the point: show it whole */
@@ -1412,7 +1500,7 @@ html.fit-pairs .pair.measuring,html.fit-pairs .pair.measuring *{transition:none!
 .ptbl td.nw,.xl td.nw{white-space:nowrap}
 .nw{white-space:nowrap}   /* round 2, 2026-10-17: a phone number or a clock time kept whole (system.js whole(); a page's own copy wraps it by hand) */
 .pair .xl .st,.solo .xl .st{display:inline;padding:0;border-radius:0;background:none;box-shadow:none;font-size:inherit;font-weight:inherit;color:inherit;white-space:normal}
-.pair[data-state=after] .xl td:has(.chg .now .st.ok){background:#e2f1e5}
+.pair[data-state=after]:not([data-ph]) .xl td:has(.chg .now .st.ok){background:#e2f1e5}
 .pair .xl tr:nth-child(2) td,.solo .xl tr:nth-child(2) td{border-bottom:2px solid #9a9a9a}      /* Excel's freeze line under the header row */
 .xl-fx .fx-c{min-width:3.4em;padding-right:8px;border-right:1px solid #d6d6d6;color:#333;font-family:var(--xls)}
 .xl-fx .chg{font-family:var(--xls);color:#1f1f1f}
@@ -1425,9 +1513,52 @@ html.fit-pairs .pair.measuring,html.fit-pairs .pair.measuring *{transition:none!
   /* job: state change. A changed cell swaps in place, at once: the old text goes as the new one arrives, so no frame shows
      both at half strength and nothing goes blank (R7; the old 260 ms delay left ~300 ms of near-empty cells). What moves is
      the pencil striking the old value and the cell's green fill coming in. */
-  .pair .xl td,.pair .ptbl td{transition:background-color var(--t-small) var(--ease-out)}
-  .chg.tr>.was::after{transition:transform 420ms var(--ease-move) 80ms}
+  html:not(.fit-pairs) .pair .xl td,html:not(.fit-pairs) .pair .ptbl td{transition:background-color var(--t-small) var(--ease-out)}
+  html:not(.fit-pairs) .chg.tr>.was::after{transition:transform 420ms var(--ease-move) 80ms}
+  /* batch 1 (motion run Nov 28): on an industry page (html.fit-pairs) the fix is played, one region at a time (system.js playFix
+     has the clock). data-ph on the stop and on its pair is the step: w waiting on Before below the fold, r the pen ring draws,
+     k the pencil strikes, 1 the screen is set, 2 the row's green, 3 the note, 4 the money. Each rule here holds back what has not
+     happened yet or moves the one thing that is happening; only opacity, transform and stroke-dashoffset move. With no data-ph
+     (a button's Before, the finished After, reduced motion, ?still) nothing here applies, and the two transitions above are
+     off these pages: Before is set in one frame, and no background colour is animated. */
+  /* w, r: no ink before the stroke; then the loop draws from its own start */
+  html.js .stop[data-ph=w] .pair .pc>.pc-loop,html.js .stop[data-ph=w] .pair .pc::after{opacity:0}
+  html.js .stop[data-ph=r] .pair .pc .pen-go{stroke-dasharray:1.05 3;animation:pen-go var(--pen-d,600ms) var(--pen-ease,cubic-bezier(.4,.15,.6,.9)) both}
+  /* k: the pencil strikes the old value, left to right, and the pen's ring lifts off it */
+  html.js .pair[data-ph=k] .chg.tr>.was::after{transform:none;transition:transform 420ms var(--ease-move)}
+  html.js .pair[data-ph=k] .was .pc>.pc-loop,html.js .pair[data-ph=k] .was .pc::after{opacity:0;transition:opacity 420ms linear}
+  /* 1: the new value inks in by the struck one; what arrives rises in, one after another (--ai, system.js) */
+  html.js .pair[data-ph][data-state=after] .chg.tr>.now{animation:fix-ink 220ms var(--ease-out) both}
+  html.js .pair[data-ph][data-state=after] .win-st .chg.tr>.now{animation:none}
+  html.js .pair[data-ph][data-state=after] .add{animation:fix-add 240ms var(--ease-out) calc(var(--ai,0)*160ms) both}
+  /* 1: the window's foot line waits for the green (not where that would change the frame's height: .foot-now) */
+  html.js.fit-pairs .pair.fit[data-ph="1"]:not(.foot-now) .win-st .chg:not(.tr)>.was{display:block}
+  html.js.fit-pairs .pair.fit[data-ph="1"]:not(.foot-now) .win-st .chg:not(.tr)>.now{display:none}
+  html.js .pair[data-ph="1"]:not(.foot-now) .win-st .chg:not(.tr)>.was{visibility:visible;opacity:1}
+  html.js .pair[data-ph="1"]:not(.foot-now) .win-st .chg>.now{visibility:hidden;opacity:0}
+  html.js .pair[data-ph="1"]:not(.foot-now) .win-st .chg.tr>.was{color:inherit;text-decoration:none}
+  /* 2: the row's green, a layer of its own under the words */
+  html.js .pair[data-ph][data-state=after] :is(.ptbl,.xl) tr.n td,html.js .pair[data-ph][data-state=after] .xl td:has(.chg .now .st.ok){position:relative;isolation:isolate}
+  html.js .pair[data-ph][data-state=after] :is(.ptbl,.xl) tr.n td::before,html.js .pair[data-ph][data-state=after] .xl td:has(.chg .now .st.ok)::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--fix-tint,#eef7f0);opacity:1;transition:opacity 220ms var(--ease-out);pointer-events:none}
+  html.js .pair[data-ph="1"][data-state=after] :is(.ptbl,.xl) tr.n td::before,html.js .pair[data-ph="1"][data-state=after] .xl td:has(.chg .now .st.ok)::before{opacity:0}
+  html.js .pair[data-ph] .xl tr.n td:not(:first-child){--fix-tint:#e9f5ec}
+  html.js .pair[data-ph] .xl tr.n td:first-child{--fix-tint:#dedede}
+  html.js .pair[data-ph] .xl td:has(.chg .now .st.ok){--fix-tint:#e2f1e5}
+  /* 1, 2: the note and the money still say Before; 3: the note turns in its own grid cell, old words out, new words in */
+  html.js .stop:is([data-ph="1"],[data-ph="2"],[data-ph="3"]) .stop-notes .pencil>.bo{visibility:visible}
+  html.js .stop:is([data-ph="1"],[data-ph="2"]) .stop-notes .pencil>.ao{visibility:hidden}
+  html.js .stop[data-ph="3"] .stop-notes .pencil>.bo{animation:fix-out 140ms linear both}
+  html.js .stop[data-ph="3"] .stop-notes .pencil>.ao{animation:fadein 220ms var(--ease-out) 140ms both}
+  html.js .stop:is([data-ph="1"],[data-ph="2"],[data-ph="3"]) .find-k>.bo{display:inline}
+  html.js .stop:is([data-ph="1"],[data-ph="2"],[data-ph="3"]) .find-k>.ao{display:none}
+  html.js .stop:is([data-ph="1"],[data-ph="2"],[data-ph="3"]) .find-usd{color:var(--red)}
+  html.js .stop:is([data-ph="1"],[data-ph="2"],[data-ph="3"]) .find-usd .pen-under{stroke:var(--pen)}
+  /* 4: the pencil underline, a straight mark: 260 ms (DIRECTION 2.1). One width here; the Fitter gives it the builder's pressure */
+  html.js:not(.still) [data-draw].drawn.pen-q path{animation:draw 260ms cubic-bezier(.3,0,.5,1) both}
 }
+@keyframes fix-ink{from{opacity:0;transform:translateY(4px)}}
+@keyframes fix-add{from{opacity:0;transform:translateY(6px)}}
+@keyframes fix-out{to{opacity:0}}
 
 /* R6: the one phone on v4 pages. The frame is Magic UI's iPhone drawing (MIT; notice in system.js), near-black, 433 x 882;
    the screen is live HTML laid over the drawing's screen area in percentages, under its camera island. One width
@@ -1476,12 +1607,37 @@ html.fit-pairs .pair.measuring,html.fit-pairs .pair.measuring *{transition:none!
 .np-rows time{font-weight:600;color:var(--ink)}
 .np-foot{font-size:15px;color:var(--muted);padding-top:8px}
 @media screen and (prefers-reduced-motion:no-preference){   /* screen: print and Save as PDF show the finished night */
-  /* job: cause and effect. The night lands in clock order: a log line, then its notification */
-  html.js [data-loop][data-steps].run .np-rows [data-n],html.js [data-loop][data-steps].run .np-rows [data-n] time{transition:color var(--t-enter) var(--ease-out)}
-  /* rows still to come wait in muted ink, 6:1 on the sheet (opacity .35 measured 2.05:1, under the 4.5:1 floor; phone-access review 2026-10-10) */
-  html.js [data-loop][data-steps].run .np-rows [data-n]:not(.on),html.js [data-loop][data-steps].run .np-rows [data-n]:not(.on) time{color:var(--muted)}
+  /* the night as a film (motion run 2026-11-28; system.js Loop, FILM): the clock is the night. Only opacity and transform move.
+     Rows still to come lie on the paper at opacity .65 from the first frame, so the paper never changes height (until Nov 28 they
+     waited in muted ink and inked by a colour transition). .65 of ink is 5.9:1 on the sheet and 5.6:1 on paper, the old muted ink's
+     contrast, over the phone-access review's 4.5:1 floor (the test's .35 measured 2.3:1; both blind judges asked for the muted
+     level back, Nov 28 fitting pass). A row inks time first (150 ms), its words 140 ms later (220 ms); a day's heading inks with its first row's time */
+  html.js [data-loop][data-steps].run .np-rows [data-n]>*{transition:opacity 220ms var(--ease-out) 140ms}
+  html.js [data-loop][data-steps].run .np-rows [data-n]>time,html.js [data-loop][data-steps].run .np-rows .pl-dayrow{transition:opacity 150ms var(--ease-out)}
+  html.js [data-loop][data-steps].run .np-rows [data-n]:not(.on)>*,html.js [data-loop][data-steps].run .np-rows .pl-dayrow:has(+[data-n]:not(.on)){opacity:.65}
+  /* batch 1: the morning list's lines on a page with no phone (data-by: the row that produced each) wait and ink as the rows do.
+     The level sits on each word, so every waiting word keeps 4.5:1 on the card's white: ink words at .65 (5.9:1), the muted
+     date and detail and the flagged red value at .86 (4.7:1; at .65 they measured 3.0:1 and 3.3:1) */
+  html.js [data-loop][data-steps].run .pl-card :is([data-by]>*,.mo-h>[data-by]){transition:opacity 220ms var(--ease-out)}
+  html.js [data-loop][data-steps].run .pl-card [data-by]:not(.on)>*{opacity:.65}
+  html.js [data-loop][data-steps].run .pl-card :is([data-by]:not(.on)>.d,.flag[data-by]:not(.on)>.v,.mo-h>[data-by]:not(.on)){opacity:.86}
   html.js [data-loop][data-steps].run .lk4-nt{transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
   html.js [data-loop][data-steps].run .lk4-nt:not(.on){opacity:0;transform:translateY(12px)}
+  /* the night layer: one flat sheet of the wallpaper's own darkest navy (#262c36, the middle stop of .iph-lock's gradient) over the
+     wallpaper and under the clock, the date and the notifications. The script sets --night from .85 on the first row down to 0 at
+     the end clock, so the sky's light at the top and the low sun at the bottom come back a row at a time; the wallpaper is not
+     redrawn. --night-ink swaps the sheet's colour (the wallpaper's top stop #34404f was tried: it lit the middle of the screen at night) */
+  html.js [data-loop][data-steps].run .lk4 .iph-lock::before{content:"";position:absolute;inset:0;background:var(--night-ink,#262c36);opacity:var(--night,0);transition:opacity 600ms linear}
+  /* the clock's swap: the old digits out in 140 ms (.tk-out), the new ones in over the next 140 ms with a 4px rise (.tk-in is their
+     first frame); the date swaps the same way when the day changes */
+  html.js [data-loop][data-steps].run :is(.lk4-t,.lk4-d){transition:opacity 140ms linear,transform 140ms var(--ease-out)}
+  html.js [data-loop][data-steps].run :is(.lk4-t,.lk4-d).tk-out{opacity:0}
+  html.js [data-loop][data-steps].run :is(.lk4-t,.lk4-d).tk-in{opacity:0;transform:translateY(4px);transition:none}
+  /* the rewind (.rw): the later rows dim and the night's notifications fade where they sit, one 300 ms change, before the clock goes back */
+  html.js [data-loop][data-steps].run.rw :is(.np-rows :is([data-n]>*,.pl-dayrow),.pl-card [data-by]>*,.pl-card .mo-h>[data-by]){transition:opacity 300ms linear}
+  html.js [data-loop][data-steps].run.rw .lk4-nt{transition:opacity 300ms linear,transform 0s 300ms}
+  /* a frame set at once (.cut): the first frame on load */
+  html.js [data-loop][data-steps].cut *,html.js [data-loop][data-steps].cut *::before,html.js [data-loop][data-steps].cut *::after{transition:none!important}
 }
 
 /* R12: How it works as one 4-row timeline: when, what happens, your part, cost. Paid rows say Paid on the row, no legend */
