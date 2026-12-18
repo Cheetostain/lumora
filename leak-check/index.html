@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loss calculator: what missed calls and retyping cost you | Lumora</title>
+<meta name="description" content="What retyping, jobs never billed, cold quotes and missed calls cost your business a month, from your own numbers. It runs on your device and sends us nothing.">
+<link rel="canonical" href="https://lumorafl.com/leak-check/">
+<link rel="alternate" hreflang="en" href="https://lumorafl.com/leak-check/">
+<link rel="alternate" hreflang="es" href="https://lumorafl.com/es/leak-check/">
+<link rel="alternate" hreflang="x-default" href="https://lumorafl.com/leak-check/">
+<meta property="og:title" content="Loss calculator: what missed calls and retyping cost you | Lumora">
+<meta property="og:description" content="What retyping, jobs never billed, cold quotes and missed calls cost your business a month, from your own numbers. It runs on your device and sends us nothing.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lumorafl.com/leak-check/">
+<meta property="og:image" content="https://lumorafl.com/assets/share-card-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lumora. We automate your office work so it runs by itself. Gainesville, FL.">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="Lumora">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_US">
+<meta name="theme-color" content="#F5F2EA">
+<meta name="color-scheme" content="only light">
+<link rel="icon" href="/v4/assets/mark.svg">
+<link rel="preload" href="/v4/assets/fonts/FamiljenGrotesk-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/v4/assets/fonts/FamiljenGrotesk-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/v4/system.css?v=3bb6c470">
+<link rel="stylesheet" href="/v4/trade-page.css?v=3bb6c470">
+<script>document.documentElement.classList.add('js');if(/^(127\.0\.0\.1|localhost|)$/.test(location.hostname)||/[?&]review\b/.test(location.search))document.documentElement.classList.add('review')</script>
+<script src="/v4/trades.js?v=3bb6c470" defer></script>
+<script src="/v4/system.js?v=3bb6c470" defer></script>
+<style>
+/* ===== Loss calculator, its own parts (after system.css and trade-page.css). Type sizes stay on the one scale (15, 17, 20, 24,
+   32, 44, 64) outside the pictures; every clamp reaches its top by 1280px, where Lumora.lint() measures it. */
+.lk-sms,.find-rows a.u,.lk-cta .mb a.u,.auto-close a.u,.lk-rows .mb a.u,.lk-route a.u,.how-steps a.u{display:inline-block;padding-block:12px;margin-block:-12px;position:relative;z-index:1}   /* a 44px tall tap area without moving the layout */
+
+/* 1 the calculator (L1, L2): the boxes on a sheet, the estimate beside them on a computer, under them on a phone. On a phone an ink
+   bar holds the figure in view while he types (sticky inside the form only, so it leaves with the form) */
+.lk{padding:28px 0 64px}
+.lk h1{max-width:12em}
+.lk .t-lede{margin-top:14px;max-width:34em}
+.lk-priv{margin-top:12px;font-size:17px;font-weight:600;color:var(--ink);max-width:34em}
+.lk-g{display:grid;gap:28px}
+.lk-form{background:var(--sheet);box-shadow:var(--lift);border-radius:2px;padding:0 18px 22px}
+.lk-ex{font-size:15px;color:var(--body);padding:16px 0 0}
+.lk-form fieldset{border:0;margin:0;padding:20px 0 0;min-width:0}
+.lk-form fieldset+fieldset{margin-top:22px;border-top:2px solid var(--ink)}
+.lk-form legend{float:left;width:100%;padding:0;margin-bottom:12px;font-size:20px;font-weight:600;line-height:1.25;color:var(--ink)}
+.lk-form .lf{clear:both;margin-bottom:18px}
+.lk-form .lf:last-child{margin-bottom:0}
+.lk-form .lf label{line-height:1.35}
+.lk-form .lf input{width:120px;font-size:24px}
+.lk-form .unit{display:flex}
+.lk-form .stepb{font-size:24px}
+#lk input,#lk button{scroll-margin-top:68px}   /* the browser's own focus scroll keeps a box clear of the 52px phone bar */
+.lk-form .lf-err:not(:empty){padding:0;border:0;background:none;color:var(--ink)}   /* the message in words under its box; no bar down its side */
+.lk-form input[aria-invalid=true]{border-style:dashed}
+html:not(.js) .stepb,html:not(.js) .lk-btns{display:none}
+.lk-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px;padding-top:18px;border-top:1px solid var(--rule)}
+.lk-bar{margin:0 -18px}
+.lk-bar .tally-bar{min-height:40px;padding:6px 18px}   /* 2026-10-15: slimmer, it shows only under 900px and holds no control */
+.lk-bar span{white-space:nowrap}
+.lk-bar b{font-size:17px;white-space:normal;text-align:right}   /* agency pass 2026-10-18: the loss words stay on; only the space before the figure may break, where a phone under 360px can't hold the line (the figure and its period never part) */
+.lk-bar.bad b{white-space:normal;text-align:right;font-size:15px}   /* what is wrong may wrap; it never hides */
+html:not(.js) .lk-bar{display:none}
+@media (min-width:900px){.lk-bar{display:none}}
+/* the estimate (everything run, Nov 25): an adding machine's tape in the house ticket's hand (.ticket, as restaurants' report roll):
+   one printed line for each group with its sum, the total in red at the tear with the page's one ring, the note under it. The tape is
+   the visitor's own tally; the board is the paid walk sheet's and stands a screen lower. .lk-sheet stays for check.py PEN_EDGE */
+.lk-tape{max-width:none;padding:20px 20px 18px;font-size:15px;line-height:1.5;container-type:inline-size}
+.lk-tape .lk-tape-h{margin:0;padding-bottom:14px;border-bottom:1px dashed #999;font:700 20px/1.2 var(--printer);letter-spacing:0;text-align:center;color:var(--ink)}
+.lk-lines li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 14px;padding:11px 0;border-bottom:1px dashed #999;color:#3a3a38}
+.lk-lines b{font-size:15px;font-weight:700;color:var(--ink)}
+.lk-lines .v{grid-column:2;grid-row:1;font-size:17px;line-height:22px;font-weight:700;color:var(--ink);white-space:nowrap}
+.lk-lines .sum{grid-column:1/-1;font-weight:400}
+.lk-lines .off{color:var(--muted)}
+.lk-total{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;margin:16px 0 0;color:var(--ink)}
+.lk-about{flex-basis:100%;font-size:17px;font-weight:700}
+.lk-fig{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 26px;max-width:100%}   /* Nov 25: the period wraps under a long figure, and a figure past the tape steps down to its width (--n: its count of characters, set by the script), so no total pushes the page sideways */
+.lk-usd{position:relative;display:inline-block;margin:14px 6px 10px 18px;font-size:min(44px,calc((100cqi - 48px)/(var(--n,6)*.62)));font-weight:700;line-height:1.1;letter-spacing:-.02em;color:var(--red);white-space:nowrap}
+.lk-per{font-size:17px}
+.lk-usd .pen-ring{left:-24px;top:-12px;width:calc(100% + 48px);height:calc(100% + 24px)}
+.lk-usd.zero .pen-ring{visibility:hidden}   /* Nov 25: nothing to circle at $0 */
+.lk-empty{padding:16px 0 4px;font-size:15px;font-weight:700;color:var(--ink)}
+.lk-note{margin-top:14px;font-size:15px;font-weight:400;color:var(--muted)}
+.lk-cta{margin-top:26px;gap:12px}
+.lk-cta .mb{font-size:15px}
+.lk-route{margin-top:16px;font-size:15px;color:var(--body);max-width:34em}   /* agency pass 2026-10-18 (rank 13): where a restaurant or a property manager goes next */
+/* Nov 25: the ten Example chips became the example digits in grey until he types over them; the word stays in each label for a screen
+   reader, and the line over the form says it for the eye */
+.lk-form .lf:has(.ex:not([hidden])) input{color:var(--muted)}
+@media (min-width:600px){
+  .lk-form{padding:0 28px 28px}.lk-bar{margin:0 -28px}.lk-bar .tally-bar{padding-inline:28px}
+  /* a worksheet on a wider screen: the line's words on the left, its box on the right, every box in one column (a one-box line
+     sits where a stepper's box sits); on a phone each line stacks */
+  .lk-form .lf{grid-template-columns:minmax(0,1fr) 244px;column-gap:24px;row-gap:4px;align-items:start}
+  .lk-form .lf>label{grid-column:1;grid-row:1;padding-top:6px}
+  .lk-form .lf>.unit,.lk-form .lf>.step{grid-column:2;grid-row:1/span 3;justify-content:center}
+  .lk-form .lf>.lf-h,.lk-form .lf>.lf-err{grid-column:1}
+}
+@media (min-width:700px) and (max-width:899px){   /* a tablet: the call block beside the tape, under the form */
+  .lk-out{display:grid;grid-template-columns:400px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:40px;align-items:start}
+  .lk-out .lk-tape{grid-row:1/3}.lk-cta{margin-top:8px}
+}
+@media (min-width:900px){
+  .lk{padding:48px 0 96px}
+  .lk-g{grid-template-columns:minmax(0,1fr) clamp(345px,calc(345px + (100vw - 900px)*.65),440px);grid-template-areas:"head out" "form out";grid-template-rows:auto 1fr;column-gap:64px;row-gap:28px;align-items:start;margin-top:0}
+  .lk-head{grid-area:head}.lk-form{grid-area:form}.lk-out{grid-area:out}
+  .lk-out{position:sticky;top:calc(var(--hdr-h) + 24px)}
+  .lk-tape{padding:22px 26px 18px}
+}
+/* a short computer screen: the tape's rows close up so Call us stays in view while the tape sticks */
+@media (min-width:900px) and (max-height:799px){
+  .lk-tape{padding-top:16px;padding-bottom:12px}.lk-tape .lk-tape-h{padding-bottom:10px}
+  .lk-lines li{padding:7px 0;gap:1px 14px}.lk-tape{line-height:1.42}
+  .lk-total{margin-top:10px}.lk-usd{margin-block:8px 6px}.lk-note{margin-top:6px}
+  .lk-cta{margin-top:18px}.lk-out .cta{gap:8px}
+}
+/* 2026-10-17 polish: from 900 to 1199 the form was 410 to 560px wide, so beside the 244px box column the words got 86 to 240px
+   (150 at 1024: labels and help three or four words a line, 62px empty beside each one-box line). There the estimate takes the
+   width its total line needs ("About $2,370" on one line at 900, the whole line from 1024) and the form the rest, the padding
+   and gaps step in, and each help line runs under its line across the form. The boxes keep their one column on the right */
+@media (min-width:900px) and (max-width:1199px){
+  .lk-g{column-gap:32px}
+  .lk-form{padding:0 22px 24px}
+  .lk-form .lf{column-gap:16px}
+  .lk-form .lf>.unit,.lk-form .lf>.step{grid-row:1}
+  .lk-form .lf>.lf-h,.lk-form .lf>.lf-err{grid-column:1/-1}
+}
+
+/* 2 what a walk adds (Nov 25: first after the result): the six kinds beside Home's example walk sheet on its board, on the desk. Static: no
+   pad, no ring, no caption. The board stands a screen below the tape, so one red figure leads each view */
+.lk-adds{padding-block:clamp(72px,10.6vw,152px) clamp(72px,8vw,120px)}
+.adds-g{display:grid;gap:34px}
+.adds-g .auto-list{margin-top:20px}
+.adds-g .auto-close{margin-top:14px}
+.adds-g .clip{max-width:520px}
+@media (min-width:900px){
+  .adds-g{grid-template-columns:minmax(0,6fr) minmax(0,5fr);grid-template-areas:"h h" "list board" "more board";grid-template-rows:auto auto 1fr;column-gap:72px;row-gap:0}
+  .adds-g .how-auto{display:contents}
+  .adds-g h2{grid-area:h;margin-bottom:56px}.adds-g .auto-list{grid-area:list;margin-top:0}.adds-g .auto-close{grid-area:more;margin-top:22px}.adds-g .clip{grid-area:board;max-width:none}
+  .adds-g .auto-list li{padding-block:18px;font-size:20px}
+}
+
+/* 3 where to find your numbers (L3): the one window, then a row per group of boxes, the records first and call history last */
+.find-g{display:grid;gap:22px;grid-template-areas:"h" "fig" "rows"}
+.find-g>h2{grid-area:h}.find-fig{grid-area:fig;min-width:0}.find-rows{grid-area:rows}
+.find-fig .pic{max-width:440px}
+.find-fig .dt td:last-child{white-space:nowrap}
+.find-fig .dt .pc{display:inline-block;padding:0 4px;margin-right:8px}
+.find-rows li{padding:14px 0;border-top:1px solid var(--rule);font-size:17px;max-width:36em}
+.find-rows li:last-child{border-bottom:1px solid var(--rule)}
+.find-rows b{display:block;margin-bottom:2px;font-size:20px;color:var(--ink)}
+@media (min-width:900px){.find-g{grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"h h" "fig rows";column-gap:64px;row-gap:28px;align-items:start}.find-rows{margin-top:-14px}}
+
+/* 4 how we count (L4): the four formulas in words; the sources beside them on a computer */
+.how-g{display:grid;gap:36px}
+.how-steps{margin-top:18px;counter-reset:s}
+.how-steps li{position:relative;padding:14px 0 14px 44px;border-top:1px solid var(--rule);font-size:17px;max-width:36em}
+.how-steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:13px;width:30px;height:30px;display:grid;place-items:center;font-size:15px;font-weight:600;color:var(--ink);border:1.5px solid var(--pencil);border-radius:52% 48% 50% 46%/48% 52% 46% 54%}
+.how-steps b{color:var(--ink)}
+.how-sum{padding-top:14px;border-top:1px solid var(--rule);font-size:17px;max-width:36em}
+.how-auto .auto-close{margin-top:12px}
+.why>div+div{margin-top:28px}
+.why h3{margin-bottom:6px;font-size:20px;line-height:1.25}
+.why p{font-size:17px;max-width:34em}
+.why li{font-size:15px;color:var(--muted);max-width:34em}
+.why li+li{margin-top:8px}
+@media (min-width:900px){   /* the steps on the left, the sources on the right */
+  .how-g{grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:64px;align-items:start}
+  .why{padding-top:72px}
+}
+/* a phone folds How we count and the sources under their own headings (D39, Nov 25: detail one tap deeper); from 700px, and with
+   JavaScript off, both stand open and the headings are plain */
+.lk-fold>summary{list-style:none;display:block}
+.lk-fold>summary::-webkit-details-marker{display:none}
+@media (max-width:699px){
+  html.js .lk-fold>summary{position:relative;padding:14px 40px 14px 0;border-top:1px solid var(--rule);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  html.js .lk-fold:not([open])>summary{border-bottom:1px solid var(--rule)}
+  html.js .lk-fold>summary :is(h2,h3){margin:0;font-size:24px;line-height:1.25}
+  html.js .lk-fold>summary::after{content:"+";position:absolute;right:2px;top:50%;font-size:24px;line-height:1;font-weight:500;color:var(--ink);transform:translateY(-50%)}
+  html.js .lk-fold[open]>summary::after{content:"\2212"}
+  html.js .lk-fold:not([open])+.lk-fold>summary{border-top:0}
+  html.js .lk-how .how-g{gap:0}
+  html.js .lk-fold[open]{padding-bottom:20px}
+}
+@media (min-width:700px){.lk-fold>summary{pointer-events:none}}
+
+/* 5 close (L4): Home's close with this page's own line; the rows beside the call on a computer, under it on a phone */
+.lk-close .close-g{gap:32px}
+.lk-close-p{margin-top:26px;font-size:17px;max-width:30em}
+.lk-rows{margin-top:0}
+.lk-rows .price,.lk-rows .mb{font-size:17px}
+.lk-rows ul li+li{margin-top:2px}
+@media (min-width:900px){
+  .lk-close .close-g{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"main rows" "trades rows";grid-template-rows:auto 1fr;column-gap:64px;row-gap:32px}
+  .lk-close .c4-main{grid-area:main}.lk-close .lk-rows{grid-area:rows;margin-top:8px}.lk-close .pl-more{grid-area:trades;margin-top:0}
+}
+@media (max-width:699px){
+  .lk{padding-bottom:40px}
+  .how-g{gap:32px}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+  .lk-lines li.pr{animation:lk-print 200ms var(--ease-out) both}   /* job: cause and effect. The changed line prints, then the total rolls, never together */
+  .lk-usd .pen-ring.go path{stroke-dasharray:1 1;animation:draw var(--t-draw) var(--ease-move) both}   /* drawn at the visitor's first change; on arrival it is there and still */
+  .lk-bar b.bump{animation:lk-bump var(--t-small) var(--ease-out)}   /* job: cause and effect. The figure he can see while typing nudges when it changes */
+}
+@keyframes lk-print{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+@keyframes lk-bump{from{opacity:.35;translate:0 6px}to{opacity:1;translate:0 0}}
+/* 2026-10-15: on a phone every box starts at the same x, minus and plus on its right (tab order is unchanged) */
+@media (max-width:599px){.lk-form .step input{order:-1}}
+@media (max-width:899px){.lk-close .lk-rows+.pl-more{border-top:0;margin-top:16px}}   /* 2026-10-15: one hairline, not two; page-only, Contact keeps its line */
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://lumorafl.com/leak-check/#page", "url": "https://lumorafl.com/leak-check/", "name": "Loss calculator: what missed calls and retyping cost you", "inLanguage": "en", "isPartOf": {"@type": "WebSite", "@id": "https://lumorafl.com/#website"}, "about": {"@id": "https://lumorafl.com/#business"}}, {"@type": "LocalBusiness", "@id": "https://lumorafl.com/#business", "name": "Lumora", "url": "https://lumorafl.com/"}]}</script>
+</head>
+<body data-trade="plumbing" data-rules="v4">
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="util">
+  <div class="wrap util-in">
+    <span>Gainesville, serving Alachua County</span>
+    <span class="util-r"><span data-shared="hours.bar">Call Monday to Friday, 9&nbsp;a.m. to 5&nbsp;p.m. Text any&nbsp;time.</span><a href="/es/leak-check/" lang="es" hreflang="es" class="lang"><svg class="globe" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8"/><ellipse cx="10" cy="10" rx="3.4" ry="8"/><path d="M2.8 6.5h14.4M2.8 13.5h14.4"/></svg>Español</a></span>
+  </div>
+</div>
+<header class="hdr">
+  <div class="wrap hdr-in">
+    <a class="brand" href="/" aria-label="Lumora, home page"><img src="/v4/assets/logo.svg" alt="" width="124" height="30"></a>
+    <nav class="nav" id="nav" aria-label="Main">
+      <ul>
+        <li><a class="u" href="/what-we-automate/">What we automate</a></li>
+        <li><a class="u" href="/how-it-works/">How it works</a></li>
+        <li><a class="u" href="/how-it-works/#price">Pricing</a></li>
+        <li><a class="u" href="/industries/">Who we work with</a></li>
+        <li><a class="u" href="/about/">About</a></li>
+      </ul>
+      <div class="nav-more">
+        <p class="nav-facts"><span data-shared="hours">Monday to Friday, 9&nbsp;a.m. to 5&nbsp;p.m.</span><span>Gainesville, serving Alachua&nbsp;County</span><span>Free first call, in English or&nbsp;Spanish</span></p>
+        <a class="btn btn-o nav-calc" href="/leak-check/">See what you're losing</a>
+      </div>
+    </nav>
+    <a class="hdr-tel" href="tel:+13522260681">(352) 226-0681</a>
+    <a class="btn btn-sm" href="tel:+13522260681"><svg class="ico-call" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8.4 2.9c-.4-.8-1.3-1.2-2.1-.9L4.2 2.7C3 3.1 2.3 4.3 2.5 5.6c1 7 7.8 14.3 15.1 15.6 1.3.2 2.5-.5 3-1.7l.7-2c.3-.8-.1-1.7-.8-2.1l-2.9-1.6c-.7-.4-1.6-.3-2.1.3l-1.1 1.2c-2.6-1.3-4.6-3.4-5.8-5.9l1.2-1.1c.6-.5.7-1.4.4-2.1z"/></svg>Call us</a>
+    <a href="/es/leak-check/" lang="es" hreflang="es" class="lang"><svg class="globe" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8"/><ellipse cx="10" cy="10" rx="3.4" ry="8"/><path d="M2.8 6.5h14.4M2.8 13.5h14.4"/></svg>Español</a>
+    <button class="menu-b" type="button" aria-expanded="false" aria-controls="nav"><svg class="menu-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path class="mi-1" d="M3 6.5h18"/><path class="mi-2" d="M3 12h18"/><path class="mi-3" d="M3 17.5h18"/></svg><span class="menu-w">Menu</span></button>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero lk" id="top" data-bar-seat data-ui-ok="pattern-bg measuring paper on a measuring page (Nov 25)" data-ground="graph" data-density="high" data-width="split" data-loud="estimate" data-medium="calc">
+  <div class="wrap">
+    <div class="lk-g">
+      <div class="lk-head">
+        <h1>What is your office losing each month?</h1>
+        <p class="t-lede">Put in your own numbers and see what four kinds of office work cost you a month. It takes a minute.</p>
+        <p class="lk-priv" data-first="the privacy line">It runs on your device and sends us nothing. Close the page and your numbers are gone.</p>
+      </div>
+      <form class="lk-form" id="lk" novalidate autocomplete="off" aria-label="Loss calculator">
+        <div class="tally lk-bar" aria-hidden="true" data-nosnippet><div class="tally-bar"><span data-o="barl">Example</span><b data-o="bar">Losing&nbsp;about $2,370&nbsp;a&nbsp;month</b></div></div>
+        <p class="lk-ex">Change the examples to your numbers. Leave blank what you don't know.</p>
+        <fieldset data-task="retyping">
+          <legend>Typing the same job twice</legend>
+          <div class="lf"><label for="lk-minutes">Minutes a day, everyone added up <span class="ex sr" data-ex="minutes">Example</span></label>
+            <div class="unit"><input id="lk-minutes" name="minutes" inputmode="decimal" value="120" aria-describedby="h-minutes" data-first="the first box"></div>
+            <p class="lf-h" id="h-minutes">Paper ticket, calendar, invoice: add up every place.</p></div>
+          <div class="lf"><label for="lk-days">Workdays a month <span class="ex sr" data-ex="days">Example</span></label>
+            <div class="unit"><input id="lk-days" name="days" inputmode="decimal" value="22"></div></div>
+          <div class="lf"><label for="lk-rate">Hourly cost of whoever types it <span class="ex sr" data-ex="rate">Example</span></label>
+            <div class="unit"><input id="lk-rate" name="rate" inputmode="decimal" value="$25" aria-describedby="h-rate"></div>
+            <p class="lf-h" id="h-rate">Pay plus taxes and benefits. If it's you, put what an hour of your time is worth. The Gainesville median for a general manager is $45 an hour.</p></div>
+        </fieldset>
+        <fieldset data-task="invoices">
+          <legend>Jobs finished but never billed</legend>
+          <div class="lf"><label for="lk-unbilled">Finished jobs with no invoice, last 3&nbsp;months</label>
+            <div class="step"><button type="button" class="stepb" data-step="-1" data-for="unbilled" aria-label="One fewer job">−</button><input id="lk-unbilled" name="unbilled" inputmode="decimal" value="" aria-describedby="h-unbilled"><button type="button" class="stepb" data-step="1" data-for="unbilled" aria-label="One more job">+</button></div>
+            <p class="lf-h" id="h-unbilled">Don't count jobs you did free on purpose. Haven't counted yet? Skip it for now.</p></div>
+          <div class="lf"><label for="lk-avg">Your average invoice <span class="ex sr" data-ex="avg">Example</span></label>
+            <div class="unit"><input id="lk-avg" name="avg" inputmode="decimal" value="$341" aria-describedby="h-avg"></div>
+            <p class="lf-h" id="h-avg">Last month's invoice total ÷&nbsp;the number of invoices.</p></div>
+        </fieldset>
+        <fieldset data-task="quotes">
+          <legend>Quotes that went cold</legend>
+          <div class="lf"><label for="lk-quotes">Quotes a month lost to a late send or no follow-up <span class="ex sr" data-ex="quotes">Example</span></label>
+            <div class="step"><button type="button" class="stepb" data-step="-1" data-for="quotes" aria-label="One fewer quote">−</button><input id="lk-quotes" name="quotes" inputmode="decimal" value="2" aria-describedby="h-quotes"><button type="button" class="stepb" data-step="1" data-for="quotes" aria-label="One more quote">+</button></div>
+            <p class="lf-h" id="h-quotes">Not the ones you lost on price.</p></div>
+          <div class="lf"><label for="lk-qprofit">Profit on a typical quoted job <span class="ex sr" data-ex="qprofit">Example</span></label>
+            <div class="unit"><input id="lk-qprofit" name="qprofit" inputmode="decimal" value="$400" aria-describedby="h-qprofit"></div>
+            <p class="lf-h" id="h-qprofit">After parts and labor, not the quote total.</p></div>
+        </fieldset>
+        <fieldset data-task="calls">
+          <legend>Calls nobody called back</legend>
+          <div class="lf"><label for="lk-rang">Calls a week from new numbers that rang out or went to voicemail <span class="ex sr" data-ex="rang">Example</span></label>
+            <div class="step"><button type="button" class="stepb" data-step="-1" data-for="rang" aria-label="One fewer call">−</button><input id="lk-rang" name="rang" inputmode="decimal" value="6" aria-describedby="h-rang"><button type="button" class="stepb" data-step="1" data-for="rang" aria-label="One more call">+</button></div>
+            <p class="lf-h" id="h-rang">Leave out spam and numbers already in your contacts or customer list. If you're estimating, use a normal week.</p></div>
+          <div class="lf"><label for="lk-back">Of those, how many you called back <span class="ex sr" data-ex="back">Example</span></label>
+            <div class="step"><button type="button" class="stepb" data-step="-1" data-for="back" aria-label="One fewer call returned">−</button><input id="lk-back" name="back" inputmode="decimal" value="3"><button type="button" class="stepb" data-step="1" data-for="back" aria-label="One more call returned">+</button></div></div>
+          <div class="lf"><label for="lk-book">Share that would have booked a job (%) <span class="ex sr" data-ex="book">Example</span></label>
+            <div class="unit"><input id="lk-book" name="book" inputmode="decimal" value="24%" aria-describedby="h-book"></div>
+            <p class="lf-h" id="h-book">3&nbsp;in 10&nbsp;is 30%. Not sure? In ServiceTitan's 2022&nbsp;data on more&nbsp;than 3,000&nbsp;trade businesses, they booked 42% of calls on average: 24% with fewer than 5&nbsp;technicians, 59% with 25&nbsp;or&nbsp;more (vendor data). Use the figure nearest your size. For any other business, use your best guess.</p></div>
+          <div class="lf"><label for="lk-profit">Profit on a typical job <span class="ex sr" data-ex="profit">Example</span></label>
+            <div class="unit"><input id="lk-profit" name="profit" inputmode="decimal" value="$150" aria-describedby="h-profit"></div>
+            <p class="lf-h" id="h-profit">After parts and labor, not the ticket price.</p></div>
+        </fieldset>
+        <div class="lk-btns"><button type="button" class="btn btn-o btn-sm" data-act="reset">Put the example numbers back</button><button type="button" class="btn btn-o btn-sm" data-act="clear">Clear all</button></div>
+      </form>
+
+      <div class="lk-out">
+        <div class="ticket lk-tape lk-sheet" data-ui-ok="mono the estimate is an adding machine's tape (Nov 25)">
+          <h2 class="lk-tape-h">Your estimate</h2>
+          <div data-o="result">
+            <ol class="lk-lines">
+              <li data-o="l-retype" data-name="Typing the same job twice" data-task="retyping"><b>Typing the same job twice</b><span class="sum">120&nbsp;minutes a day ×&nbsp;22&nbsp;days ÷&nbsp;60 = 44.0 hours ×&nbsp;$25 an hour = $1,100 a month.</span><span class="v">$1,100</span></li>
+              <li data-o="l-unbilled" data-name="Jobs never billed" data-task="invoices"><b>Jobs never billed</b><span class="sum off">Left blank.</span></li>
+              <li data-o="l-quotes" data-name="Quotes that went cold" data-task="quotes"><b>Quotes that went cold</b><span class="sum">2&nbsp;a month ×&nbsp;$400 profit each = $800 a month.</span><span class="v">$800</span></li>
+              <li data-o="l-calls" data-name="Calls nobody called back" data-task="calls"><b>Calls nobody called back</b><span class="sum">6&nbsp;rang out − 3&nbsp;called back = 3&nbsp;a week ×&nbsp;52&nbsp;÷&nbsp;12 = 13.0 a month ×&nbsp;24% booked = 3.12 jobs ×&nbsp;$150 profit each = $468 a month.</span><span class="v">$468</span></li>
+            </ol>
+            <p class="lk-total"><span class="lk-about">Losing about</span><span class="lk-fig"><span class="lk-usd" data-o="total">$2,370<svg class="pen-ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M14 22C30 4 70 2 90 25S98 80 70 90 10 92 5 60 20 10 34 5"/></svg></span><span class="lk-per">a month</span></span></p>
+          </div>
+          <p class="lk-empty" data-o="empty" hidden>Fill in one group of boxes to see your estimate.</p>
+          <p class="lk-note">An estimate from your numbers. A walk, our paid visit to your business and your records, counts the real ones.</p>
+          <noscript><p class="lk-note">With JavaScript off the boxes can't add up your own numbers, so this is the example. Every step is under How we count.</p></noscript>
+        </div>
+        <div class="cta lk-cta">
+          <div class="cta-row"><a class="btn" href="tel:+13522260681"><svg class="ico-call" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8.4 2.9c-.4-.8-1.3-1.2-2.1-.9L4.2 2.7C3 3.1 2.3 4.3 2.5 5.6c1 7 7.8 14.3 15.1 15.6 1.3.2 2.5-.5 3-1.7l.7-2c.3-.8-.1-1.7-.8-2.1l-2.9-1.6c-.7-.4-1.6-.3-2.1.3l-1.1 1.2c-2.6-1.3-4.6-3.4-5.8-5.9l1.2-1.1c.6-.5.7-1.4.4-2.1z"/></svg>Call us</a><a class="u lk-sms" data-o="sms" href="sms:+13522260681?&amp;body=Hi%2C%20I%20saw%20your%20website.%20When%20is%20a%20good%20time%20for%20the%20free%20call%3F">Or send us a text</a></div>
+          <p class="mb"><span data-shared="moneyback.line">Walk fee back if you text or email us within 7&nbsp;days of going over your sheet. No&nbsp;reason needed.</span> <a class="u" href="/how-it-works/#terms">Full terms</a></p>
+        </div>
+        <p class="lk-route">Restaurants, rentals and offices lose money in other places too. See an example sheet for each: <a class="u" href="/industries/restaurants-and-bars/">Restaurants and bars</a>, <a class="u" href="/industries/property-managers/">Property managers</a>, or <a class="u" href="#adds">the insurance agency below</a>.</p>
+        <p class="sr" aria-live="polite" data-o="live"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band seam lk-adds" id="adds" style="--hole:var(--paper)" data-ground="bone" data-density="mid" data-width="split" data-loud="board" data-medium="sheet">
+  <div class="wrap adds-g">
+    <div class="how-auto" id="automate">
+      <h2>What a walk adds</h2>
+      <ul class="auto-list">
+        <li data-task="bills">Supplier bills that don't match what you ordered.</li>
+        <li data-task="bills">Supply-house tickets with no job number.</li>
+        <li data-task="email">Reading emails and filing the attachments by hand.</li>
+        <li data-task="reminders">Reminding your team and customers, one at a time.</li>
+        <li data-task="calendar">Keeping every calendar up to date by hand.</li>
+        <li data-task="numbers">Adding up the month-end numbers.</li>
+      </ul>
+      <p class="auto-close">A walk looks at all of it. <a class="u" href="/what-we-automate/">See the full list</a></p>
+    </div>
+    <figure class="clip pic" role="img" aria-label="Example walk sheet, printed, on a clipboard, for an insurance agency with 10 people. Lost a month: quotes with no follow-up, $1,560; renewals nobody called, $1,200; the same invoice typed twice, $792. Lost before any fix, $3,552 a month. Time back for the example agency: 33 hours a month."><div data-nosnippet style="display:contents">
+      <div class="board" data-grain data-nosnippet>
+        <span class="clamp" aria-hidden="true"></span>
+          <div class="sheet" data-ui-ok="nested-card the printed sheet on its clipboard, as on Home">
+            <header class="lh"><img src="/v4/assets/mark.svg" alt="Lumora" width="34" height="27"><b class="sh-title">Walk sheet</b><span class="sh-sub">Insurance agency, 10&nbsp;people<span class="sh-at">, Alachua County</span></span></header>
+            <div class="sh-cols"><span>Problem</span><span>Lost a month</span></div>
+            <ol class="sh-rows"><li data-task="quotes"><div class="sh-l"><b>Quotes with no follow-up</b><small>6&nbsp;policies lost ×&nbsp;$260 each</small></div><span class="sh-usd">$1,560</span></li><li data-task="reminders"><div class="sh-l"><b>Renewals nobody called</b><small>5&nbsp;policies lost ×&nbsp;$240 each</small></div><span class="sh-usd">$1,200</span></li><li data-task="retyping"><div class="sh-l"><b>The same invoice typed twice</b><small>90&nbsp;min ×&nbsp;22&nbsp;days ×&nbsp;$24 an hour</small></div><span class="sh-usd">$792</span></li></ol>
+            <div class="sh-total"><span>Lost before any fix</span><b>$3,552 a month</b></div>
+            <p class="sh-time">Time back for the example&nbsp;agency: <b>33&nbsp;hours a month</b></p>
+            <p class="sh-note">Yours is built from your own records.</p>
+            <p class="sh-foot"><span><span>lumorafl.com</span><span>(352) 226-0681</span></span><span>Page&nbsp;1&nbsp;of&nbsp;1</span></p>
+          </div>
+      </div>
+    </div></figure>
+  </div>
+</section>
+
+<section class="band seam lk-find" id="find" style="--hole:var(--bone)" data-ground="sheet" data-density="mid" data-width="split" data-loud="picture" data-medium="grid">
+  <div class="wrap find-g">
+    <h2>Where to find your numbers</h2>
+    <figure class="find-fig">
+      <div class="pic">
+        <div class="scr-win" data-nosnippet role="img" aria-label="Example: a job list for the last 3 months beside the invoices. Job 4536 for Tom Davis, finished October 12, invoice sent. Job 4534 for David Wilson, finished October 9, no invoice, circled in red. Job 4533 for John Smith, finished October 9, invoice sent. Job 4531 for Mary Johnson, finished October 8, invoice paid.">
+          <div class="win-tb" aria-hidden="true" data-ui-ok="fake-chrome R6: the one window frame for computer tasks; Franco kept the Mac buttons (Oct 6)"><i></i><i></i><i></i><span>Jobs finished, last 3&nbsp;months</span></div>
+          <div class="win-b"><table class="dt">
+            <tr><th>Job</th><th>Finished</th><th>Invoice</th></tr>
+            <tr><td>4536<br>Davis, Tom</td><td>Oct 12</td><td>Sent</td></tr>
+            <tr><td>4534<br>Wilson, David</td><td>Oct 9</td><td><span class="pc">None</span></td></tr>
+            <tr><td>4533<br>Smith, John</td><td>Oct 9</td><td>Sent</td></tr>
+            <tr><td>4531<br>Johnson, Mary</td><td>Oct 8</td><td>Paid</td></tr>
+          </table></div>
+        </div>
+      </div>
+      <figcaption class="cap">A finished job with no invoice. Count every one like it in 3&nbsp;months.</figcaption>
+    </figure>
+    <ol class="find-rows">
+      <li data-task="invoices"><b>Jobs never billed</b>Your job list beside your invoices for the last 3&nbsp;months, in QuickBooks or your job app.</li>
+      <li data-task="quotes"><b>Quotes that went cold</b>Your quote list, sorted by status.</li>
+      <li data-task="retyping"><b>Typing the same job twice</b>A stopwatch on one ordinary day.</li>
+      <li data-task="calls"><b>Calls nobody called back</b>Your phone's call history, on the Missed tab, or your business line's online account. <a class="u" href="/articles/call-history-from-your-phone-company/">How to get 30&nbsp;days of call history</a></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band lk-how" id="how" data-ground="paper" data-density="mid" data-width="split" data-loud="steps" data-medium="list">
+  <div class="wrap how-g">
+    <details class="how-main lk-fold" open>
+      <summary><h2>How we count</h2></summary>
+      <ol class="how-steps">
+        <li data-task="retyping"><b>Typing the same job twice.</b> Minutes a day ×&nbsp;workdays ÷&nbsp;60&nbsp;×&nbsp;the hourly cost. With no hourly cost it stays as hours, out of the total.</li>
+        <li data-task="invoices"><b>Jobs never billed.</b> The count for 3&nbsp;months ÷&nbsp;3&nbsp;×&nbsp;your average invoice. The whole invoice, because the parts and the hours are already spent.</li>
+        <li data-task="quotes"><b>Quotes that went cold.</b> Quotes a month ×&nbsp;the profit on a quoted job.</li>
+        <li data-task="calls"><b>Calls nobody called back.</b> (New numbers that rang out − the ones you called back) ×&nbsp;52&nbsp;weeks ÷&nbsp;12&nbsp;months ×&nbsp;the share that would have booked ×&nbsp;the profit on a job. <a class="u" href="/articles/missed-call-cost/">Our article</a> shows how to count it from a month of call history.</li>
+      </ol>
+      <p class="how-sum">The total adds the lines you filled in, rounded to the nearest ten dollars.</p>
+    </details>
+    <details class="why src lk-fold" open>
+      <summary><h3>Where the example numbers come from</h3></summary>
+      <ul><li>24%: what trade shops with fewer than 5&nbsp;technicians booked in a study of more than 3,000 trade businesses in the US and Canada; all of them booked 42% (ServiceTitan blog, 2022, vendor data).</li><li>$150 profit on a job: $341, HomeAdvisor's national average plumber visit (2026), ×&nbsp;44.3%, Level's median job gross margin (vendor data), rounded.</li><li>2&nbsp;hours a day: 500&nbsp;US professionals averaged more than 9&nbsp;hours a week moving data by hand (Parseur survey, July 2025, vendor data).</li><li>The other examples are round numbers, not data.</li></ul>
+    </details>
+  </div>
+</section>
+
+<section class="band seam hm4-close lk-close" id="contact" style="--hole:var(--paper)" data-ground="bone" data-density="mid" data-width="split" data-loud="close" data-medium="close">
+  <div class="wrap close-g">
+    <div class="c4-main">
+      <h2 class="t-close close-h">Want the real numbers?</h2>
+      <div class="close-act">
+        <div class="arrow-to">
+          <a class="btn btn-lg" href="tel:+13522260681"><svg class="ico-call" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8.4 2.9c-.4-.8-1.3-1.2-2.1-.9L4.2 2.7C3 3.1 2.3 4.3 2.5 5.6c1 7 7.8 14.3 15.1 15.6 1.3.2 2.5-.5 3-1.7l.7-2c.3-.8-.1-1.7-.8-2.1l-2.9-1.6c-.7-.4-1.6-.3-2.1.3l-1.1 1.2c-2.6-1.3-4.6-3.4-5.8-5.9l1.2-1.1c.6-.5.7-1.4.4-2.1z"/></svg>Call us</a>
+          <svg class="pen-arrow" viewBox="0 0 110 84" aria-hidden="true" data-draw><path pathLength="1" d="M98 17C100 42 80 55 16 55"/><path pathLength="1" d="M28 46L15 55 28 64"/></svg>
+        </div>
+        <p class="c4-tel"><a class="cta-tel" href="tel:+13522260681">(352) 226-0681</a> <a class="u c4-sms" href="sms:+13522260681?&amp;body=Hi%2C%20I%20saw%20your%20website.%20When%20is%20a%20good%20time%20for%20the%20free%20call%3F">Or send a text</a></p>
+      </div>
+      <p class="lk-close-p">We automate this work for Gainesville businesses. Bring your estimate to a free call, and we'll tell you whether a walk would pay for itself and what it costs. Most fixes are built inside the tools you already use.</p>
+    </div>
+    <dl class="c4-hours lk-rows">
+      <div><dt>The walk</dt><dd><p class="price"><span data-shared="price"><b>The walk starts at $500.</b> We set your price on the free call, by the size of your business, and it doesn't&nbsp;change. Start a fix of $1,500 or more within 30&nbsp;days of going over your sheet and the walk&nbsp;fee comes off its price.</span></p></dd></div>
+      <div><dt>Money back</dt><dd><p class="mb"><span data-shared="moneyback"><b>Not worth it to you?</b> Text or email us within 7&nbsp;days of the call where you go over your sheet, and you get <b class="won">the walk fee back</b>. No&nbsp;reason needed, and you keep the&nbsp;sheet.</span> <a class="u" href="/how-it-works/#terms">Full terms</a></p></dd></div>
+      <div><dt>Hours</dt><dd><span data-shared="hours">Monday to Friday, 9&nbsp;a.m. to 5&nbsp;p.m.</span></dd></div>
+      <div><dt>Reply time</dt><dd><span data-shared="reply">We usually reply the same business day, by call or text.</span></dd></div>
+      <div><dt>Language</dt><dd>English or Spanish</dd></div>
+      <div><dt>Rules we keep</dt><dd><ul><li>We start with what you already pay for.</li><li>No filming or recording without your OK.</li><li>Say no once, and that's the end of it.</li></ul></dd></div>
+    </dl>
+    <nav class="pl-more" aria-labelledby="pl-more-k">
+      <p class="t-label" id="pl-more-k">Industry pages</p>
+      <ul class="pl-trades" data-trades>
+        <li><a href="/industries/plumbing/">Plumbing</a></li>
+        <li><a href="/industries/ac-and-heating/">AC and heating</a></li>
+        <li><a href="/industries/electrical/">Electrical</a></li>
+        <li><a href="/industries/water-damage-and-mold/">Water damage and mold</a></li>
+        <li><a href="/industries/pest-control/">Pest control</a></li>
+        <li><a href="/industries/roofing/">Roofing</a></li>
+        <li><a href="/industries/restaurants-and-bars/">Restaurants and bars</a></li>
+        <li><a href="/industries/property-managers/">Property managers</a></li>
+        <li><a href="tel:+13522260681">Don't see yours? Call us</a></li>
+      </ul>
+    </nav>
+  </div>
+</section>
+</main>
+
+<footer class="foot" data-part="foot" data-ground="night">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-lead">
+        <a class="foot-brand" href="/" aria-label="Lumora, home page"><img src="/v4/assets/logo-white.svg" alt="" width="148" height="36"></a>
+        <p class="foot-line">Your business should run the same whether you're there or not.</p>
+        <a class="btn" href="tel:+13522260681" data-extra="computer: the call bar carries the number on a phone"><svg class="ico-call" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8.4 2.9c-.4-.8-1.3-1.2-2.1-.9L4.2 2.7C3 3.1 2.3 4.3 2.5 5.6c1 7 7.8 14.3 15.1 15.6 1.3.2 2.5-.5 3-1.7l.7-2c.3-.8-.1-1.7-.8-2.1l-2.9-1.6c-.7-.4-1.6-.3-2.1.3l-1.1 1.2c-2.6-1.3-4.6-3.4-5.8-5.9l1.2-1.1c.6-.5.7-1.4.4-2.1z"/></svg>Call us</a>
+      </div>
+      <nav class="foot-col" aria-labelledby="f-how"><h2 class="foot-h" id="f-how">How it works</h2><ul><li><a href="/how-it-works/#conversation">The free call</a></li><li><a href="/how-it-works/#walk">The walk</a></li><li><a href="/how-it-works/#fix">One fix</a></li><li><a href="/how-it-works/#check">The monthly check</a></li><li><a href="/how-it-works/#faq">Questions owners ask</a></li><li><a href="/what-we-automate/">What we automate</a></li><li><a href="/leak-check/">Loss calculator</a></li></ul></nav>
+      <nav class="foot-col" aria-labelledby="f-ind"><h2 class="foot-h" id="f-ind">Industries</h2><ul><li><a href="/industries/plumbing/">Plumbing</a></li><li><a href="/industries/ac-and-heating/">AC and heating</a></li><li><a href="/industries/electrical/">Electrical</a></li><li><a href="/industries/water-damage-and-mold/">Water damage and mold</a></li><li><a href="/industries/pest-control/">Pest control</a></li><li><a href="/industries/roofing/">Roofing</a></li><li><a href="/industries/restaurants-and-bars/">Restaurants and bars</a></li><li><a href="/industries/property-managers/">Property managers</a></li><li><a href="/industries/">All industries</a></li></ul></nav>
+      <div class="foot-col c-contact"><h2 class="foot-h">Contact</h2><ul><li>Call or text <a class="tel" href="tel:+13522260681">(352) 226-0681</a></li><li><a href="mailto:franco@lumorafl.com">franco@lumorafl.com</a></li><li><span data-shared="hours">Monday to Friday, 9&nbsp;a.m. to 5&nbsp;p.m.</span></li><li>Gainesville, serving Alachua County</li><li>English or Spanish</li></ul></div>
+    </div>
+    <div class="foot-base">
+      <p class="legal">&copy; 2026 Lumora Group LLC, a Florida company. The businesses, people and numbers in our examples are made up.</p>
+      <ul><li><a href="/about/">About</a></li><li><a href="/articles/">Articles</a></li><li><a href="/contact/">Contact</a></li><li><a href="/privacy/">Privacy</a></li></ul>
+    </div>
+  </div>
+</footer>
+
+<nav class="callbar" aria-label="Call or text us"><a href="tel:+13522260681"><svg class="ico-call" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8.4 2.9c-.4-.8-1.3-1.2-2.1-.9L4.2 2.7C3 3.1 2.3 4.3 2.5 5.6c1 7 7.8 14.3 15.1 15.6 1.3.2 2.5-.5 3-1.7l.7-2c.3-.8-.1-1.7-.8-2.1l-2.9-1.6c-.7-.4-1.6-.3-2.1.3l-1.1 1.2c-2.6-1.3-4.6-3.4-5.8-5.9l1.2-1.1c.6-.5.7-1.4.4-2.1z"/></svg>Call <span class="cb-n">(352) 226-0681</span></a><a href="sms:+13522260681?&amp;body=Hi%2C%20I%20saw%20your%20website.%20When%20is%20a%20good%20time%20for%20the%20free%20call%3F">Text</a></nav>
+
+<script>
+/* The loss calculator. All the math runs here, in the visitor's browser: no fetch, no storage, no form action, and Enter never
+   submits. Only the owner's own input moves the figure. A line counts once all its boxes are filled; the total adds the lines
+   and rounds to $10. Formulas: delivery/walk-kit/_build/leak_math.py (retyping, never_invoiced with nothing free on purpose,
+   late_quotes, the calls row of leak_check); check.py's calc_problems types sets of numbers in and compares every line with it. */
+(function () {
+  'use strict';
+  var form = document.getElementById('lk'); if (!form) return;
+  var still = /[?&]still\b/.test(location.search) || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var F = ['minutes', 'days', 'rate', 'unbilled', 'avg', 'quotes', 'qprofit', 'rang', 'back', 'book', 'profit'];
+  var NAMES = { minutes: 'Minutes a day', days: 'Workdays', rate: 'Hourly cost', unbilled: 'Jobs never billed', avg: 'Average invoice',
+    quotes: 'Quotes', qprofit: 'Profit on a quoted job', rang: 'Calls that rang out', back: 'Calls called back', book: 'Share that booked', profit: 'Profit on a job' };
+  var LEFT = 'Left out: fill in its boxes to add it.';
+  var inp = function (n) { return form.elements[n]; };
+  var o = function (k) { return $('[data-o="' + k + '"]'); };
+  // Nov 6: own is true once he changes a box. Until then the estimate sheet's Sample stamp said it (its hidden state); the stamp
+  // left with every other one (Franco: no Sample on every business name and number), and the boxes' own tags keep saying Example
+  var own = false;
+  // 2026-10-15: a comma with one or two digits after it is a decimal comma ("1,5" is 1.5, never 15); other commas group thousands
+  var num = function (v) { v = String(v).replace(/[$%\s]/g, '').replace(/^(\d*),(\d{1,2})$/, '$1.$2').replace(/,/g, ''); return v === '' ? NaN : +v; };
+  var usd = function (n) { return '$' + Math.round(n).toLocaleString('en-US'); };
+  var cash = function (n) { return Number.isInteger(n) ? usd(n) : '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };   // what he typed, cents kept
+  var one = function (n) { return (Math.round(n * 10) / 10).toFixed(1); };
+  var plain = function (n) { return String(+n.toFixed(2)); };
+  var SMS = 'sms:+13522260681?&body=';
+  // agency pass 2026-10-18 (rank 3): every text link on the page (the estimate's, the close's and the call bar's Text) carries the
+  // owner's own estimate once he has changed a box; before that, and while a box is wrong or empty, the usual message. The
+  // examples alone are not his numbers, so a text never claims an estimate he didn't make
+  var smsAll = function (body) { $$('a[href^="sms:"]').forEach(function (a) { a.href = SMS + encodeURIComponent(body); }); };
+  var HELLO = 'Hi, I saw your website. When is a good time for the free call?';
+  var EX = {}, shown = null, firstRun = true, liveT = 0, deb = 0, rollT = 0, printed = false;
+  F.forEach(function (n) { EX[n] = inp(n).value; });   // the examples are the markup's own values, so the two can't drift
+
+  // each box gets its own error line, right under it and tied to it with aria-describedby (a phone never hunts for it)
+  F.forEach(function (n) {
+    var lf = inp(n).closest('.lf'), e = document.createElement('p');
+    e.className = 'lf-err'; e.id = 'e-' + n; lf.insertBefore(e, lf.querySelector('.lf-h'));
+  });
+  function mark(bad, msg) {
+    F.forEach(function (n) {
+      var el = inp(n), e = document.getElementById('e-' + n), on = n === bad;
+      e.textContent = on ? msg : '';
+      var ids = (el.getAttribute('aria-describedby') || '').split(' ').filter(function (x) { return x && x !== e.id; });
+      if (on) { el.setAttribute('aria-invalid', 'true'); ids.unshift(e.id); } else el.removeAttribute('aria-invalid');
+      if (ids.length) el.setAttribute('aria-describedby', ids.join(' ')); else el.removeAttribute('aria-describedby');
+    });
+  }
+  function problem(v) {   // the first problem: [box, the words under it, the short words for the phone bar]
+    for (var i = 0; i < F.length; i++) {
+      var n = F[i];
+      if (inp(n).value.trim() !== '' && (isNaN(v[n]) || v[n] < 0)) return [n, 'Use a number of 0 or more.', NAMES[n] + ' needs a number'];
+    }
+    if (v.minutes > 1440) return ['minutes', 'A day has 1,440 minutes.', 'too many minutes for a day'];
+    if (v.days > 31) return ['days', 'A month has 31 days at most.', 'too many workdays'];
+    if (v.back > v.rang) return ['back', "Calls you called back can't be more than the calls that rang out.", 'more called back than rang out'];
+    if (v.book > 100) return ['book', 'Use a share from 0 to 100.', 'the share goes from 0 to 100'];
+    return null;
+  }
+  function line(key, text, value) {
+    var li = o(key);
+    // round 4 (2026-10-18): a count keeps its word and an operator its number, as system.js keepCounts() writes them ("3 a week")
+    text = text.replace(/(^|[\s(])(\d{1,4}) (?=[A-Za-z\u00c0-\u00ff])/g, '$1$2\u00a0').replace(/([\u00d7\u00f7]) /g, '$1\u00a0');
+    // Nov 25: a tape line. Name, sum and amount; a line that changed prints (the total rolls after it)
+    var html = '<b>' + li.getAttribute('data-name') + '</b><span class="sum' + (value ? '' : ' off') + '">' + text + '</span>' + (value ? '<span class="v">' + value + '</span>' : '');
+    if (li._h === undefined) li._h = html; else if (li._h === html) return; else { li._h = html; printed = true; li.classList.remove('pr'); if (!still) { void li.offsetWidth; li.classList.add('pr'); } }
+    li.innerHTML = html;
+  }
+  // job: cause and effect. The figure moves only because the owner changed a box. Nov 25: it starts where the last roll left it, and
+  // the page's one ring is drawn at his first change (there and still on arrival, none at $0)
+  var cur = null, rolling = 0, drew = false;
+  function fit(el, n) { el.style.setProperty('--n', Math.max(6, n)); }
+  function roll(el, to) {
+    var fmt = function (n) { return usd(Math.round(n / 10) * 10); };
+    var t = el.firstChild && el.firstChild.nodeType === 3 ? el.firstChild : el.insertBefore(document.createTextNode(''), el.firstChild);
+    var svg = el.querySelector('.pen-ring'), id = ++rolling, from = cur, first = !drew && from != null;
+    var end = function () {
+      var L = window.Lumora; fit(el, fmt(to).length); el.classList.toggle('zero', to === 0); svg.style.visibility = '';
+      if (L && L.ring) L.ring(svg);
+      if (first && to !== 0) { drew = true; if (!still) svg.classList.add('go'); }
+    };
+    if (from == null) { cur = to; t.nodeValue = fmt(to); fit(el, fmt(to).length); el.classList.toggle('zero', to === 0); return; }
+    if (from === to && !first) return;
+    if (to === 0) el.classList.add('zero');
+    if (still || from === to) { cur = to; t.nodeValue = fmt(to); end(); return; }
+    if (first) svg.style.visibility = 'hidden';
+    fit(el, Math.max(fmt(from).length, fmt(to).length));
+    var t0 = performance.now();
+    (function step(now) {
+      if (id !== rolling) return;
+      var k = Math.min(1, Math.max(0, (now - t0) / 500)), e = 1 - Math.pow(1 - k, 3);
+      cur = from + (to - from) * e; t.nodeValue = fmt(cur);
+      if (k < 1) requestAnimationFrame(step); else { cur = to; end(); }
+    })(t0);
+  }
+
+  function calc() {
+    var v = {}; F.forEach(function (n) { v[n] = num(inp(n).value); });
+    var err = problem(v);
+    mark(err && err[0], err ? err[1] : '');
+    var has = function (ks) { return ks.every(function (k) { return !isNaN(v[k]); }); };
+    // the math, as leak_math.py has it; rounded only for display
+    var hours = has(['minutes', 'days']) ? v.minutes * v.days / 60 : null;
+    var retype = hours !== null && has(['rate']) ? hours * v.rate : null;
+    var unbilled = has(['unbilled', 'avg']) ? v.unbilled / 3 * v.avg : null;
+    var quotes = has(['quotes', 'qprofit']) ? v.quotes * v.qprofit : null;
+    var notBack = v.rang - v.back, month = notBack * 52 / 12, jobs = month * v.book / 100;
+    var calls = has(['rang', 'back', 'book', 'profit']) ? jobs * v.profit : null;
+    var parts = [retype, unbilled, quotes, calls].filter(function (x) { return x !== null; });
+    var ok = !err && parts.length > 0, bar = o('bar');
+    var total = parts.reduce(function (a, b) { return a + b; }, 0), r10 = Math.round(total / 10) * 10;
+    clearTimeout(rollT); printed = false;
+    o('result').hidden = !ok; o('empty').hidden = ok;
+    bar.closest('.lk-bar').classList.toggle('bad', !!err);
+    o('barl').textContent = err ? 'Check:' : own ? 'Estimate' : 'Example';   // "Estimate": with the loss words the bar holds one line from 360px
+    var mine = ok && own && r10 > 0;   // his own numbers, not the examples; a total of $0 is no estimate to text (Nov 25)
+    o('sms').textContent = mine ? 'Text us this estimate' : 'Or send us a text';
+    if (!ok) {
+      var only = !err && hours !== null;   // typing hours with no hourly cost, and nothing else yet: say the hours, not an error
+      var msg = only ? one(hours) + ' hours a month typing the same job twice. Add an hourly cost, or another group, to see dollars.'
+        : 'Fill in one group of boxes to see your estimate.';
+      o('empty').textContent = err ? 'Fix the box marked in the form to see your estimate.' : msg;
+      bar.textContent = err ? err[2] : only ? one(hours) + ' hours a month' : 'Fill in one group of boxes';
+      smsAll(HELLO);
+      return err ? err[1] : msg;
+    }
+    if (retype !== null) line('l-retype', plain(v.minutes) + ' minutes a day × ' + plain(v.days) + ' days ÷ 60 = ' + one(hours) + ' hours × ' + cash(v.rate) + ' an hour = ' + usd(retype) + ' a month.', usd(retype));
+    else if (hours !== null) line('l-retype', plain(v.minutes) + ' minutes a day × ' + plain(v.days) + ' days ÷ 60 = ' + one(hours) + ' hours a month. With no hourly cost these are hours, not dollars, so they stay out of the total.');
+    else line('l-retype', LEFT);
+    if (unbilled !== null) line('l-unbilled', plain(v.unbilled) + (v.unbilled === 1 ? ' job' : ' jobs') + ' in 3 months ÷ 3 × ' + cash(v.avg) + ' average invoice = ' + usd(unbilled) + ' a month.', usd(unbilled));
+    else line('l-unbilled', isNaN(v.unbilled) ? 'Left blank.' : LEFT);
+    if (quotes !== null) line('l-quotes', plain(v.quotes) + ' a month × ' + cash(v.qprofit) + ' profit each = ' + usd(quotes) + ' a month.', usd(quotes));
+    else line('l-quotes', LEFT);
+    if (calls !== null) line('l-calls', plain(v.rang) + ' rang out − ' + plain(v.back) + ' called back = ' + plain(notBack) + ' a week × 52 ÷ 12 = ' + one(month) + ' a month × ' + plain(v.book) + '% booked = ' + plain(jobs) + (jobs === 1 ? ' job' : ' jobs') + ' × ' + cash(v.profit) + ' profit each = ' + usd(calls) + ' a month.', usd(calls));
+    else line('l-calls', LEFT);
+    var moved = !firstRun && r10 !== shown;
+    shown = r10;
+    // the owner judge, 2026-10-18: "About $1,540 a month" in a dark band read like a monthly price; the bar names the loss, as the sheet does
+    var show = function () {
+      bar.textContent = 'Losing about ' + usd(r10) + ' a month';
+      if (moved && !still) { bar.classList.remove('bump'); void bar.offsetWidth; bar.classList.add('bump'); }
+      roll(o('total'), r10);
+    };
+    if (firstRun || still || !printed) show(); else { if (r10 === 0) o('total').classList.add('zero'); rollT = setTimeout(show, 200); }   // the line prints first, 200 ms
+    firstRun = false;
+    smsAll(mine ? 'Hi, I used the loss calculator on your site: about ' + usd(r10) + ' a month. When is a good time for the free call?' : HELLO);
+    return 'Your estimate: losing about ' + usd(r10) + ' a month.';
+  }
+
+  function announce(msg) {   // one polite announcement once he stops typing, not one per keystroke
+    clearTimeout(liveT);
+    liveT = setTimeout(function () { o('live').textContent = msg; }, 700);
+  }
+  function edited(n) {
+    var tag = $('[data-ex="' + n + '"]'); if (tag) tag.hidden = true;
+    own = true;
+  }
+  F.forEach(function (n) {
+    var el = inp(n);
+    el.addEventListener('input', function () { edited(n); clearTimeout(deb); deb = setTimeout(function () { announce(calc()); }, 250); });
+    el.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+  });
+  $$('[data-step]', form).forEach(function (b) {
+    b.addEventListener('click', function () {
+      var el = inp(b.getAttribute('data-for')), v = num(el.value);
+      el.value = Math.max(0, (isNaN(v) ? 0 : v) + +b.getAttribute('data-step')); edited(el.name); announce(calc());
+    });
+  });
+  form.addEventListener('submit', function (e) { e.preventDefault(); });
+  $('[data-act="reset"]', form).addEventListener('click', function () {
+    F.forEach(function (n) { inp(n).value = EX[n]; var t = $('[data-ex="' + n + '"]'); if (t) t.hidden = false; });
+    own = false; announce(calc());
+  });
+  $('[data-act="clear"]', form).addEventListener('click', function () {
+    F.forEach(function (n) { inp(n).value = ''; var t = $('[data-ex="' + n + '"]'); if (t) t.hidden = true; });
+    own = true;
+    announce(calc());
+    // Nov 25: the first box takes the focus with its own label clear of the header and the phone's loss bar (the browser's scroll left
+    // the box flush under the bar and its label hidden)
+    inp(F[0]).focus({ preventScroll: true });
+    var place = function () {
+      var l = $('label[for="' + inp(F[0]).id + '"]').getBoundingClientRect(), h = $('.hdr'), top = h ? h.getBoundingClientRect().bottom : 0;
+      if (barBox && barBox.getClientRects().length) top += barBox.offsetHeight;
+      if (l.top < top + 8 || inp(F[0]).getBoundingClientRect().bottom > innerHeight - 64) window.scrollBy({ top: l.top - top - 16, behavior: 'instant' });
+    };
+    place(); setTimeout(place, 110);   // twice: system.js looks after the tapped button's own focus 60 ms on, and pulled the page back to it
+  });
+  calc();
+
+  // Nov 25: a phone folds How we count and the sources (in the markup both are open, so with JavaScript off nothing hides)
+  var mqf = matchMedia('(max-width: 699px)'), folds = $$('details.lk-fold');
+  var setFolds = function () { folds.forEach(function (d) { d.open = !mqf.matches; d.firstElementChild.tabIndex = mqf.matches ? 0 : -1; }); };
+  folds.forEach(function (d) { d.firstElementChild.addEventListener('click', function (e) { if (!mqf.matches) e.preventDefault(); }); });
+  setFolds(); if (mqf.addEventListener) mqf.addEventListener('change', setFolds);
+
+  // the phone bar is sticky; a focused box must never sit under it (WCAG 2.4.11). system.js clears the header and call bar only.
+  var barBox = $('.lk-bar');
+  document.addEventListener('focusin', function (e) {
+    if (!barBox || !barBox.getClientRects().length || !form.contains(e.target)) return;
+    requestAnimationFrame(function () {   // after the browser's own focus scroll
+      var r = e.target.getBoundingClientRect(), b = barBox.getBoundingClientRect();
+      if (r.top < b.bottom + 4 && r.bottom > b.top) window.scrollBy({ top: r.top - b.bottom - 16, behavior: 'instant' });
+    });
+  });
+})();
+</script>
+</body>
+</html>
